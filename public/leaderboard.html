@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://pokestrikers.com/img/og-image.png" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
-  <link rel="stylesheet" href="css/style.css?v=35" />
+  <link rel="stylesheet" href="css/style.css?v=36" />
 </head>
 <body>
   <div class="wrap article">
@@ -47,8 +47,8 @@
     </div>
   </div>
 
-  <script src="js/site-config.js?v=35"></script>
-  <script src="js/common.js?v=35"></script>
+  <script src="js/site-config.js?v=36"></script>
+  <script src="js/common.js?v=36"></script>
   <script>
     PS.mountHeader("leaderboard");
     const body = document.querySelector("#board tbody");
@@ -63,12 +63,19 @@
           `<tr><td>${r.rank}</td><td>@${PS.esc(r.username)}</td><td><b style="color:var(--blue)">${r.donated}</b></td></tr>`).join("")
           || `<tr><td colspan="3" class="muted">No donors yet. Be the first to share a code!</td></tr>`;
         if (d.me) {
-          box.classList.remove("hidden");
           document.getElementById("cta").classList.add("hidden");
+          if (d.me.admin) {
+            // The admin is never listed, so there is nothing to opt out of.
+            box.classList.remove("hidden");
+            hide.closest("label").classList.add("hidden");
+            statusEl.textContent = "Admin accounts are not shown on this board.";
+            return;
+          }
+          box.classList.remove("hidden");
           hide.checked = d.me.hidden;
           statusEl.textContent = d.me.donated
             ? `You have shared ${d.me.donated} code${d.me.donated === 1 ? "" : "s"}.`
-            : "Share a code on the upload page to appear here.";
+            : "Share a code from your dashboard to appear here.";
         }
       } catch (e) {
         body.innerHTML = `<tr><td colspan="3" class="muted">Could not load the leaderboard. Try again shortly.</td></tr>`;

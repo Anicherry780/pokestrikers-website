@@ -49,7 +49,9 @@ if (PS.isLoggedIn() && document.getElementById("upload-card")) {
     });
 
     const prev = packSelect.value;
-    const opts = ['<option value="">Random Pack (leave blank)</option>'];
+    // "Select pack" is the default so people choose a set on purpose; "Random Pack" stays available.
+    const opts = ['<option value="" selected>Select pack…</option>',
+                  '<option value="Random Pack">Random Pack (I don'+"'"+'t know the set)</option>'];
     for (const group of groupBySeries(names, extras)) {
       opts.push(`<optgroup label="${PS.esc(group.series)}">`);
       for (const p of group.items) opts.push(`<option value="${PS.esc(p)}">${PS.esc(p)}</option>`);
@@ -92,7 +94,7 @@ if (PS.isLoggedIn() && document.getElementById("upload-card")) {
 
   function resolvePack() {
     if (packSelect.value === "__other__") return customPack.value.trim();
-    return packSelect.value; // "" => server defaults to "Random Pack"
+    return packSelect.value; // "" means nothing chosen yet
   }
 
   form.addEventListener("submit", async (e) => {
@@ -103,11 +105,18 @@ if (PS.isLoggedIn() && document.getElementById("upload-card")) {
       PS.alert(alertEl, "error", "Code must be in the format XXX-XXXX-XXX-XXX.");
       return;
     }
+    const pack = resolvePack();
+    if (!pack) {
+      PS.alert(alertEl, "error", packSelect.value === "__other__"
+        ? "Please type the pack name."
+        : "Please select a pack first.");
+      return;
+    }
     btn.disabled = true; btn.textContent = "Uploading…";
     try {
       const data = await PS.api("/api/codes/upload", {
         method: "POST",
-        body: { code, pack_name: resolvePack() },
+        body: { code, pack_name: pack },
       });
       PS.alert(alertEl, "success", `✅ Uploaded! "${data.code}" (${data.pack_name}) is now in the vault. Thank you!`);
       form.reset();

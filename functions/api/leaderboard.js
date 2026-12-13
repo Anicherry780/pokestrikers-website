@@ -27,8 +27,9 @@ export async function onRequestGet({ request, env }) {
       username: viewer.username,
       donated: Number(viewer.donated_count) || 0,
       hidden: !!viewer.hide_from_leaderboard,
+      admin: !!viewer.is_admin,
     } : null,
-  }, 200, { "Cache-Control": viewer ? "no-store" : "public, max-age=60" });
+  }, 200, { "Cache-Control": viewer ? "no-store" : "public, max-age=60", "Vary": "Authorization" });
 }
 
 // POST /api/leaderboard — a logged-in user hides or shows themselves. Body: { hidden: true|false }
