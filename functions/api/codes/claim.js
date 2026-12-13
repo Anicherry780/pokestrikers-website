@@ -82,7 +82,7 @@ export async function onRequestGet({ request, env }) {
     ).first();
     if (!code) {
       await releaseSlot();
-      return err("No codes are available right now. Check back soon — or upload one yourself!", 404);
+      return err("No codes are available right now. Check back soon, or upload one yourself!", 404);
     }
   }
 
@@ -98,7 +98,7 @@ export async function onRequestGet({ request, env }) {
   if (!upd.meta.changes) {
     // Someone grabbed it first; hand the slot back and ask the client to retry.
     await releaseSlot();
-    return err("That code was just taken — try again.", 409);
+    return err("That code was just taken. Please try again.", 409);
   }
 
   // Burned the moment it is handed out, so it can never be re-uploaded.

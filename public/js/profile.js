@@ -5,7 +5,7 @@ if (PS.requireAuth()) {
   const claimedBody  = document.querySelector("#claimed-table tbody");
   const uploadedBody = document.querySelector("#uploaded-table tbody");
 
-  const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : "—");
+  const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : "Unknown");
 
   /* ---------- delete account ---------- */
   const zone      = document.getElementById("danger-zone");

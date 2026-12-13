@@ -66,7 +66,7 @@ if (PS.requireAuth()) {
 
       for (const group of groupBySeries(packs, adminSets)) {
         const total = group.items.reduce((n, p) => n + p.count, 0);
-        opts.push(`<optgroup label="${escAttr(group.series)} — ${total} code${total === 1 ? "" : "s"}">`);
+        opts.push(`<optgroup label="${escAttr(group.series)} (${total} code${total === 1 ? "" : "s"})">`);
         for (const p of group.items) {
           opts.push(`<option value="${escAttr(p.pack_name)}">${escHtml(p.pack_name)} (${p.count})</option>`);
         }
@@ -88,7 +88,7 @@ if (PS.requireAuth()) {
       claimBtn.textContent = "🎴 Claim a code";
       claimHelp.textContent = used === 0
         ? "Pick the set you want, then claim. You'll have 5 minutes to copy it!"
-        : "Your bonus code is ready — pick a set and claim it!";
+        : "Your bonus code is ready. Pick a set and claim it!";
     } else {
       claimBtn.disabled = true;
       if (used >= 2) {
@@ -236,7 +236,7 @@ if (PS.requireAuth()) {
 
       if (bonusStatus && !unlocking) {
         bonusStatus.textContent =
-          `▶ Watched ${PS.fmtTime(at * 1000)} of ${PS.fmtTime(total * 1000)} — keep going to unlock your 2nd code.`;
+          `▶ Watched ${PS.fmtTime(at * 1000)} of ${PS.fmtTime(total * 1000)}. Keep going to unlock your 2nd code.`;
       }
       if (at >= total * WATCH_FRACTION) {
         watchedEnough = true;

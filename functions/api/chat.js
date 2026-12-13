@@ -53,7 +53,7 @@ export async function onRequestPost({ request, env }) {
   // Codes belong in the vault, not the chat: posting one here would bypass the
   // claim limit, the cooldown and the used_codes ledger entirely.
   if (looksLikeCode(body))
-    return err("Please don't post codes in chat — upload it to the vault so it's shared fairly.", 422);
+    return err("Please don't post codes in chat. Upload them to the vault so they're shared fairly.", 422);
 
   const last = await env.DB.prepare(
     "SELECT created_at FROM messages WHERE username = ? ORDER BY id DESC LIMIT 1"

@@ -148,7 +148,7 @@ if (PS.requireAuth()) {
       if (wasOn) subscribed.delete(pack); else subscribed.add(pack);
       PS.clearAlert(alertEl);
       PS.alert(alertEl, "success",
-        wasOn ? `Unfollowed ${pack}.` : `Following ${pack} — we'll ping you when a code drops.`);
+        wasOn ? `Unfollowed ${pack}.` : `Following ${pack}. We'll ping you when a code drops.`);
       renderSets();
     } catch (e) {
       PS.alert(alertEl, "error", e.message);

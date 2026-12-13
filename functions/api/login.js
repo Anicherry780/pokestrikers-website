@@ -1,6 +1,6 @@
 import {
   json, err, verifyPassword, signToken, publicUser, applyWindowReset,
-  loginLockout, recordLoginFailure, clearLoginFailures,
+  loginLockout, recordLoginFailure, clearLoginFailures, clientIp,
 } from "./_utils.js";
 
 export async function onRequestPost({ request, env }) {
@@ -35,6 +35,17 @@ export async function onRequestPost({ request, env }) {
     return err("Your account has been banned. Contact support.", 403);
 
   await clearLoginFailures(env, user.username);
+
+  // Accounts made before IP tracking have none on file. Record it once, at login,
+  // and never overwrite it: the sign-up IP is what the account limit counts.
+  const ip = clientIp(request);
+  if (ip && ip !== "unknown" && !user.ip_address) {
+    try {
+      await env.DB.prepare(
+        "UPDATE users SET ip_address = ? WHERE id = ? AND (ip_address IS NULL OR ip_address = '')"
+      ).bind(ip, user.id).run();
+    } catch { /* ip_address column not migrated yet */ }
+  }
 
   // apply the 24h window reset on login too
   await applyWindowReset(user, env);

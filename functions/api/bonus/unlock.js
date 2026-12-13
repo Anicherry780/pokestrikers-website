@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
 
   const data = await verifyPayload(env, body.ticket);
   if (!data || data.uid !== user.id)
-    return err("Start the video again — we couldn't verify this session.", 400);
+    return err("Start the video again. We couldn't verify this session.", 400);
 
   const elapsed = Date.now() - Number(data.iat || 0);
   if (elapsed < 0 || elapsed > TICKET_TTL_MS)
@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
   const required = (Number(data.secs) > 0 ? Number(data.secs) : 60) * REQUIRED_FRACTION * 1000;
   if (elapsed < required) {
     const left = Math.ceil((required - elapsed) / 1000);
-    return err(`Keep watching — about ${left}s to go before the bonus unlocks.`, 425);
+    return err(`Keep watching. About ${left}s to go before the bonus unlocks.`, 425);
   }
 
   await env.DB.prepare("UPDATE users SET bonus_unlocked_today = 1 WHERE id = ?")
