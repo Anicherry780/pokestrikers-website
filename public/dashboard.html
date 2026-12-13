@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
   <title>Dashboard - PokeStrikers</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
-  <link rel="stylesheet" href="css/style.css?v=33" />
+  <link rel="stylesheet" href="css/style.css?v=35" />
 </head>
 <body>
   <div class="wrap">
@@ -26,6 +26,50 @@
         </div>
       </div>
       <p class="muted hidden" id="streak-line" style="margin:12px 0 0;"></p>
+    </div>
+
+    <!-- SHARE A CODE (formerly the separate Upload page) -->
+    <div class="card" id="upload-card">
+      <div class="row between">
+        <h2 class="title-glow" style="margin:0;">Share a code</h2>
+        <button class="btn ghost small" id="upload-toggle" type="button"
+                aria-expanded="false" aria-controls="upload-body">Add a code</button>
+      </div>
+      <p class="muted" style="margin-bottom:0;">
+        Got a spare Pokémon TCG Live promo code? Add it to the vault so another trainer can claim it.
+        Sharing also puts you on the <a class="link" href="/leaderboard">Top donors</a> board.
+      </p>
+
+      <div id="upload-body" class="hidden">
+        <div class="spacer"></div>
+        <div id="up-alert" class="alert"></div>
+
+        <!-- camera scanner -->
+        <div class="row">
+          <button type="button" class="btn ghost" id="scan-start">📷 Scan with camera</button>
+          <button type="button" class="btn ghost hidden" id="scan-stop">Stop camera</button>
+        </div>
+        <video id="scanner-video" playsinline muted style="margin-top:10px;"></video>
+        <div class="scan-status" id="scan-status"></div>
+        <div class="spacer"></div>
+
+        <form id="up-form">
+          <label for="up-code">Promo code</label>
+          <input id="up-code" name="code" placeholder="XXX-XXXX-XXX-XXX" autocomplete="off" spellcheck="false"
+                 style="text-transform:uppercase; font-family:ui-monospace,monospace; letter-spacing:1px;" required />
+
+          <label for="up-pack">Pack / set name</label>
+          <select id="up-pack"></select>
+
+          <div id="up-custom-wrap" class="hidden">
+            <label for="up-custom-pack">Type pack name</label>
+            <input id="up-custom-pack" placeholder="e.g. Special Promo" />
+          </div>
+
+          <div class="spacer"></div>
+          <button class="btn block" id="up-submit" type="submit">Upload code</button>
+        </form>
+      </div>
     </div>
 
     <!-- CLAIM CARD -->
@@ -84,50 +128,6 @@
       </div>
     </div>
 
-    <!-- SHARE A CODE (formerly the separate Upload page) -->
-    <div class="card" id="upload-card">
-      <div class="row between">
-        <h2 class="title-glow" style="margin:0;">Share a code</h2>
-        <button class="btn ghost small" id="upload-toggle" type="button"
-                aria-expanded="false" aria-controls="upload-body">Add a code</button>
-      </div>
-      <p class="muted" style="margin-bottom:0;">
-        Got a spare Pokémon TCG Live promo code? Add it to the vault so another trainer can claim it.
-        Sharing also puts you on the <a class="link" href="/leaderboard">Top donors</a> board.
-      </p>
-
-      <div id="upload-body" class="hidden">
-        <div class="spacer"></div>
-        <div id="up-alert" class="alert"></div>
-
-        <!-- camera scanner -->
-        <div class="row">
-          <button type="button" class="btn ghost" id="scan-start">📷 Scan with camera</button>
-          <button type="button" class="btn ghost hidden" id="scan-stop">Stop camera</button>
-        </div>
-        <video id="scanner-video" playsinline muted style="margin-top:10px;"></video>
-        <div class="scan-status" id="scan-status"></div>
-        <div class="spacer"></div>
-
-        <form id="up-form">
-          <label for="up-code">Promo code</label>
-          <input id="up-code" name="code" placeholder="XXX-XXXX-XXX-XXX" autocomplete="off" spellcheck="false"
-                 style="text-transform:uppercase; font-family:ui-monospace,monospace; letter-spacing:1px;" required />
-
-          <label for="up-pack">Pack / set name</label>
-          <select id="up-pack"></select>
-
-          <div id="up-custom-wrap" class="hidden">
-            <label for="up-custom-pack">Type pack name</label>
-            <input id="up-custom-pack" placeholder="e.g. Special Promo" />
-          </div>
-
-          <div class="spacer"></div>
-          <button class="btn block" id="up-submit" type="submit">Upload code</button>
-        </form>
-      </div>
-    </div>
-
     <!-- INVITE CARD -->
     <div class="card hidden" id="invite-card">
       <h2 class="title-glow">Invite a friend, earn a bonus claim</h2>
@@ -145,12 +145,12 @@
 
   </div>
 
-  <script src="js/site-config.js?v=33"></script>
+  <script src="js/site-config.js?v=35"></script>
 
-  <script src="js/common.js?v=33"></script>
-  <script src="js/packs.js?v=33"></script>
-  <script src="js/scanner.js?v=33"></script>
-  <script src="js/dashboard.js?v=33"></script>
-  <script src="js/upload.js?v=33"></script>
+  <script src="js/common.js?v=35"></script>
+  <script src="js/packs.js?v=35"></script>
+  <script src="js/scanner.js?v=35"></script>
+  <script src="js/dashboard.js?v=35"></script>
+  <script src="js/upload.js?v=35"></script>
 </body>
 </html>

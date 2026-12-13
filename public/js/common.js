@@ -194,15 +194,15 @@ const PS = {
     }
 
     header.innerHTML = `
-      <a class="brand" href="${loggedIn ? "dashboard.html" : "index.html"}">
-        <span class="logo">P</span>
-        <span class="name">Poke<b>Strikers</b></span>
-      </a>
-      <div class="head-actions">
-        ${rowNav}${bell}${cta}
+      <div class="head-left">
         <button class="menu-btn" id="ps-menu-btn" type="button" aria-label="Open menu"
                 aria-expanded="false" aria-controls="ps-nav"><i></i><i></i><i></i></button>
-      </div>`;
+        <a class="brand" href="${loggedIn ? "dashboard.html" : "index.html"}">
+          <span class="logo">P</span>
+          <span class="name">Poke<b>Strikers</b></span>
+        </a>
+      </div>
+      <div class="head-actions">${rowNav}${bell}${cta}</div>`;
     document.body.prepend(header);
 
     // Slide-in menu (Facebook style): dimmed page behind, panel on the left.

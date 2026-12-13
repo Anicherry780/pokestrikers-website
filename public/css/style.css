@@ -21,6 +21,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* solid colour behind everything, so no white shows if a phone browser zooms out or over-scrolls */
+html { background: var(--bg); }
 
 body {
   font-family: var(--font);
@@ -73,6 +75,7 @@ body::before {
 .nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 4px; }
 .nav a:hover { color: var(--blue-soft); }
+.head-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .head-actions { display: flex; align-items: center; gap: 10px; }
 .menu-btn, .head-actions .head-cta { display: none; }
 .is-in .menu-btn { display: inline-flex; }
