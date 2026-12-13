@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Top Code Donors | PokeStrikers</title>
+  <meta name="description" content="The PokeStrikers community members who have shared the most Pokémon TCG Live promo codes. Usernames only, and anyone can opt out." />
+  <link rel="canonical" href="https://pokestrikers.com/leaderboard" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PokeStrikers" />
+  <meta property="og:title" content="Top Code Donors | PokeStrikers" />
+  <meta property="og:description" content="The PokeStrikers community members who have shared the most Pokémon TCG Live promo codes." />
+  <meta property="og:url" content="https://pokestrikers.com/leaderboard" />
+  <meta property="og:image" content="https://pokestrikers.com/img/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://pokestrikers.com/img/og-image.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#04070f" />
+  <link rel="stylesheet" href="css/style.css?v=22" />
+</head>
+<body>
+  <div class="wrap article">
+    <div class="card">
+      <h1 class="title-glow">Top code donors</h1>
+      <p class="updated" style="margin-top:-4px;color:var(--muted);font-size:.8rem;">Updated live. Counts every code a member has shared.</p>
+      <p class="muted">Thank you to the trainers who keep the vault stocked. Only usernames and totals are shown.</p>
+
+      <div class="table-scroll">
+        <table id="board">
+          <thead><tr><th>#</th><th>Trainer</th><th>Codes shared</th></tr></thead>
+          <tbody><tr><td colspan="3" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div id="optout" class="hidden" style="margin-top:18px;">
+        <label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
+          <input type="checkbox" id="hide-me" style="width:auto;" />
+          <span>Hide my username from this leaderboard</span>
+        </label>
+        <p class="muted" id="optout-status" style="font-size:.85rem;margin:6px 0 0;"></p>
+      </div>
+
+      <div class="row" style="margin-top:16px;" id="cta">
+        <a class="btn" href="upload.html">Share a code</a>
+        <a class="btn ghost" href="register.html?utm_source=leaderboard&amp;utm_medium=site&amp;utm_campaign=leaderboard">Join free</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/site-config.js?v=21"></script>
+  <script src="js/common.js?v=22"></script>
+  <script>
+    PS.mountHeader("leaderboard");
+    const body = document.querySelector("#board tbody");
+    const box = document.getElementById("optout");
+    const hide = document.getElementById("hide-me");
+    const statusEl = document.getElementById("optout-status");
+
+    async function load() {
+      try {
+        const d = await PS.api("/api/leaderboard");
+        body.innerHTML = d.leaders.map((r) =>
+          `<tr><td>${r.rank}</td><td>@${PS.esc(r.username)}</td><td><b style="color:var(--blue)">${r.donated}</b></td></tr>`).join("")
+          || `<tr><td colspan="3" class="muted">No donors yet. Be the first to share a code!</td></tr>`;
+        if (d.me) {
+          box.classList.remove("hidden");
+          document.getElementById("cta").classList.add("hidden");
+          hide.checked = d.me.hidden;
+          statusEl.textContent = d.me.donated
+            ? `You have shared ${d.me.donated} code${d.me.donated === 1 ? "" : "s"}.`
+            : "Share a code on the upload page to appear here.";
+        }
+      } catch (e) {
+        body.innerHTML = `<tr><td colspan="3" class="muted">Could not load the leaderboard. Try again shortly.</td></tr>`;
+      }
+    }
+
+    hide.addEventListener("change", async () => {
+      try {
+        await PS.api("/api/leaderboard", { method: "POST", body: { hidden: hide.checked } });
+        statusEl.textContent = hide.checked ? "You are hidden from the leaderboard." : "You are visible on the leaderboard.";
+        load();
+      } catch (e) {
+        hide.checked = !hide.checked;
+        statusEl.textContent = e.message;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

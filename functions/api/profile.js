@@ -1,4 +1,5 @@
-import { json, err, getUser, sweepExpired } from "./_utils.js";
+import { json, err, getUser, sweepExpired, utcDay } from "./_utils.js";
+import { effectiveStreak, streakBadge } from "./_phase2.js";
 
 // Claimed codes are shown back masked — the full code is only ever revealed in
 // the 5-minute claim window, never in history.
@@ -26,9 +27,13 @@ export async function onRequestGet({ request, env }) {
       WHERE uploaded_by = ? ORDER BY uploaded_at DESC LIMIT 10`
   ).bind(user.id).all();
 
+  const streak = effectiveStreak({ lastDay: user.last_claim_day, streak: user.streak_count }, utcDay());
+
   return json({
     username: user.username,
     member_since: user.created_at,
+    streak: { current: streak, best: Number(user.best_streak) || 0, badge: streakBadge(streak) },
+    donated: Number(user.donated_count) || 0,
     totals: { uploaded: totals.uploaded || 0, claimed: totals.claimed || 0 },
     recent_claimed: (claimed.results || []).map((r) => ({
       code: mask(r.code),

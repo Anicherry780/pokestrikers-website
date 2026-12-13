@@ -282,7 +282,12 @@ export function publicUser(u) {
 }
 
 // Max codes a user may claim in the current window given bonus state.
-export const dailyAllowance = (u) => DAILY_FREE + (u.bonus_unlocked_today ? 1 : 0);
+export const baseAllowance = (u) => DAILY_FREE + (u.bonus_unlocked_today ? 1 : 0);
+
+// What the dashboard shows: the base allowance plus any banked referral bonus claims.
+// Never below what was already used this window, so a spent bonus doesn't read as negative.
+export const dailyAllowance = (u) =>
+  Math.max(baseAllowance(u) + (Number(u.referral_credits) || 0), Number(u.daily_codes_used) || 0);
 
 // Lazily flip claimed-but-expired codes to "expired", recording them in
 // used_codes on the way so they can never be uploaded again.

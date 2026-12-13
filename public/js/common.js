@@ -257,7 +257,15 @@ const PS = {
       }
       if (Object.keys(found).length && !localStorage.getItem("ps_utm"))
         localStorage.setItem("ps_utm", JSON.stringify(found));
+
+      // Referral link (?ref=username). First one wins, so a later link can't steal the credit.
+      const ref = (q.get("ref") || "").trim();
+      if (/^[A-Za-z0-9_]{3,20}$/.test(ref) && !localStorage.getItem("ps_ref"))
+        localStorage.setItem("ps_ref", ref);
     } catch {}
+  },
+  getRef() {
+    try { return localStorage.getItem("ps_ref") || ""; } catch { return ""; }
   },
   getUtm() {
     try { return JSON.parse(localStorage.getItem("ps_utm") || "{}"); } catch { return {}; }
@@ -270,6 +278,9 @@ const PS = {
     u.searchParams.set("utm_source", source);
     u.searchParams.set("utm_medium", "social");
     u.searchParams.set("utm_campaign", campaign || "share");
+    // Logged-in members share their own referral link.
+    const me = this.getUser();
+    if (me && me.username) u.searchParams.set("ref", me.username);
     return u.toString();
   },
 
@@ -322,6 +333,7 @@ const PS = {
         `<a href="/how-to-redeem-pokemon-tcg-live-codes">How to redeem</a>` +
         `<a href="/free-pokemon-tcg-live-codes">Free codes</a>` +
         `<a href="/faq">FAQ</a>` +
+        `<a href="/leaderboard">Top donors</a>` +
         `<a href="status.html">Check a code</a>` +
         `<a href="privacy.html">Privacy</a>` +
         `<a href="terms.html">Terms &amp; legal</a>` +

@@ -60,6 +60,13 @@ if (PS.requireAuth()) {
 
       document.getElementById("p-username").textContent = "@" + d.username;
       document.getElementById("p-since").textContent = "Member since " + day(d.member_since);
+      if (d.streak && d.streak.current) {
+        const b = d.streak.badge;
+        const badge = document.getElementById("p-badge");
+        badge.innerHTML = `<span class="pill">${b ? PS.esc(b.icon + " " + b.name) : "🔥 " + d.streak.current + "-day streak"}</span>` +
+          ` <span class="muted">Current: ${d.streak.current} days. Best: ${d.streak.best}.</span>`;
+        badge.classList.remove("hidden");
+      }
       document.getElementById("p-uploaded").textContent = d.totals.uploaded;
       document.getElementById("p-claimed").textContent = d.totals.claimed;
 

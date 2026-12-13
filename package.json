@@ -7,7 +7,8 @@
     "dev": "wrangler pages dev public",
     "db:local": "wrangler d1 execute pokestrikers-db --local --file=./schema.sql",
     "db:remote": "wrangler d1 execute pokestrikers-db --remote --file=./schema.sql",
-    "deploy": "wrangler pages deploy public"
+    "deploy": "wrangler pages deploy public",
+    "test": "node --test tests/"
   },
   "devDependencies": {
     "wrangler": "^3.90.0"

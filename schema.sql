@@ -11,13 +11,21 @@ CREATE TABLE IF NOT EXISTS users (
   bonus_unlocked_today  INTEGER NOT NULL DEFAULT 0,
   bonus_timer_start     TEXT,
   is_banned             INTEGER DEFAULT 0,
-  ip_address            TEXT DEFAULT ''
+  ip_address            TEXT DEFAULT '',
+  referral_credits      INTEGER DEFAULT 0,
+  streak_count          INTEGER DEFAULT 0,
+  best_streak           INTEGER DEFAULT 0,
+  last_claim_day        TEXT,
+  donated_count         INTEGER DEFAULT 0,
+  hide_from_leaderboard INTEGER DEFAULT 0
 );
 
 -- Existing databases need these two applied by hand; CREATE TABLE above only
 -- covers a fresh install:
 --   ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0;
 --   ALTER TABLE users ADD COLUMN ip_address TEXT DEFAULT '';
+-- Phase 2 columns (referrals, streak, leaderboard) for existing databases: run
+-- migrations/phase2.sql once.
 
 CREATE TABLE IF NOT EXISTS codes (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -88,3 +96,16 @@ CREATE TABLE IF NOT EXISTS sets (
   series     TEXT,
   created_at TEXT NOT NULL
 );
+
+-- Referral tracking. One row per referred account (referee_id is unique).
+CREATE TABLE IF NOT EXISTS referrals (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  referrer_id      INTEGER NOT NULL,
+  referee_id       INTEGER NOT NULL UNIQUE,
+  created_at       TEXT NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'pending',  -- pending | rewarded | rejected
+  referrer_rewarded INTEGER NOT NULL DEFAULT 0,
+  rewarded_at      TEXT,
+  note             TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_id, rewarded_at);

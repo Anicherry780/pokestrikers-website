@@ -44,9 +44,49 @@ if (PS.requireAuth()) {
       paintCounts();
       paintClaim();
       paintBonus(data.user);
+      paintStreak(data.streak);
+      paintInvite(data.referral);
       loadPacks();
     } catch (e) {
       PS.alert(alertEl, "error", e.message);
+    }
+  }
+
+  function paintStreak(s) {
+    const el = document.getElementById("streak-line");
+    if (!s) return;
+    el.classList.remove("hidden");
+    if (!s.current) {
+      el.textContent = "Claim a code today to start your daily streak.";
+      return;
+    }
+    const badge = s.badge ? `${s.badge.icon} ${s.badge.name}. ` : "";
+    el.textContent = `🔥 ${s.current}-day streak. ${badge}Best: ${s.best}. Claim once a day to keep it going.`;
+  }
+
+  let inviteWired = false;
+  function paintInvite(r) {
+    const me = PS.getUser();
+    if (!me || !me.username || !r || !r.enabled) return;
+    document.getElementById("invite-card").classList.remove("hidden");
+    const link = PS.shareUrl("invite", "referral");
+    const input = document.getElementById("invite-link");
+    input.value = link;
+    if (!inviteWired) {
+      inviteWired = true;
+      PS.mountShare(document.getElementById("invite-share"), "referral",
+        "Join me on PokeStrikers for free Pokémon TCG Live promo codes. We can both earn a bonus claim:");
+      const copy = document.getElementById("invite-copy");
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(input.value); copy.textContent = "Copied!"; }
+        catch { input.select(); copy.textContent = "Press Ctrl+C"; }
+        PS.track("share", { platform: "invite_copy", campaign: "referral" });
+        setTimeout(() => { copy.textContent = "Copy link"; }, 2000);
+      });
+    }
+    if (r) {
+      document.getElementById("invite-stats").textContent =
+        `Friends rewarded so far: ${r.friends_rewarded}. Bonus claims banked: ${r.credits} of ${r.max_credits}.`;
     }
   }
 
@@ -88,7 +128,7 @@ if (PS.requireAuth()) {
       claimBtn.textContent = "🎴 Claim a code";
       claimHelp.textContent = used === 0
         ? "Pick the set you want, then claim. You'll have 5 minutes to copy it!"
-        : "Your bonus code is ready. Pick a set and claim it!";
+        : "Your bonus claim is ready. Pick a set and claim it!";
     } else {
       claimBtn.disabled = true;
       if (used >= 2) {
@@ -138,6 +178,8 @@ if (PS.requireAuth()) {
       cooldownEndIso = data.reset_at || cooldownEndIso;
       paintCounts();
       showCode(data);
+      if (data.referral_bonus)
+        PS.alert(alertEl, "success", "Welcome bonus: joining through an invite earned you an extra claim.");
       refresh();
     } catch (e) {
       PS.alert(alertEl, "error", e.message);

@@ -29,6 +29,13 @@ export async function onRequestPost({ request, env }) {
      VALUES (?, ?, ?, ?, 'available')`
   ).bind(code, packName, user.id, nowIso()).run();
 
+  // Running total for the leaderboard (uploaded codes are cleaned up after use,
+  // so counting rows later would shrink). Harmless if the column isn't there yet.
+  try {
+    await env.DB.prepare("UPDATE users SET donated_count = COALESCE(donated_count, 0) + 1 WHERE id = ?")
+      .bind(user.id).run();
+  } catch {}
+
   const notified = await notifySubscribers(env, packName, user.username);
 
   return json({ success: true, code, pack_name: packName, notified }, 201);

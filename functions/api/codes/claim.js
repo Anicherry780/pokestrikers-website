@@ -1,8 +1,10 @@
 import {
-  json, err, getUser, dailyAllowance, sweepExpired, nowIso, resetAt, markUsed,
+  json, err, getUser, baseAllowance, sweepExpired, nowIso, resetAt, markUsed, utcDay,
   clientIp, claimIpKey, reserveIpSlot, releaseIpSlot, MAX_CLAIMS_PER_IP_PER_DAY,
   CLAIM_WINDOW_MS, DAY_MS,
 } from "../_utils.js";
+import { nextStreak } from "../_phase2.js";
+import { settleReferral } from "../_referral.js";
 
 // GET /api/codes/claim — assign a random available code to the user.
 export async function onRequestGet({ request, env }) {
@@ -11,7 +13,10 @@ export async function onRequestGet({ request, env }) {
 
   await sweepExpired(env);
 
-  const allowance = dailyAllowance(user);
+  const base = baseAllowance(user);                      // 1 free + 1 for the watched video
+  const credits = Number(user.referral_credits) || 0;    // banked referral bonus claims
+  // The column only exists once migrations/phase2.sql has been run.
+  const hasCredits = "referral_credits" in user;
   const hadWindow = !!user.last_reset_date;
   const windowStart = user.last_reset_date || nowIso();
 
@@ -19,32 +24,52 @@ export async function onRequestGet({ request, env }) {
   // count and incrementing it separately let two concurrent requests both pass
   // the check and both claim, so a second browser tab bought a free extra code.
   // `changes === 0` means someone else took the last slot first.
-  const reserved = await env.DB.prepare(
-    `UPDATE users
-        SET daily_codes_used = daily_codes_used + 1,
-            last_reset_date  = COALESCE(last_reset_date, ?)
-      WHERE id = ? AND daily_codes_used < ?`
-  ).bind(windowStart, user.id, allowance).run();
+  // A claim past the base allowance spends one banked referral credit, in the
+  // same statement, so the two can never disagree.
+  const reserved = hasCredits
+    ? await env.DB.prepare(
+        `UPDATE users
+            SET daily_codes_used = daily_codes_used + 1,
+                last_reset_date  = COALESCE(last_reset_date, ?),
+                referral_credits = COALESCE(referral_credits, 0)
+                                   - (CASE WHEN daily_codes_used >= ? THEN 1 ELSE 0 END)
+          WHERE id = ? AND daily_codes_used < ? + COALESCE(referral_credits, 0)`
+      ).bind(windowStart, base, user.id, base).run()
+    : await env.DB.prepare(
+        `UPDATE users
+            SET daily_codes_used = daily_codes_used + 1,
+                last_reset_date  = COALESCE(last_reset_date, ?)
+          WHERE id = ? AND daily_codes_used < ?`
+      ).bind(windowStart, user.id, base).run();
 
   if (!reserved.meta.changes) {
     const msg = user.bonus_unlocked_today
-      ? "You've claimed your maximum of 2 codes. Come back when your 24h cooldown ends!"
+      ? "You've claimed all your codes for this cycle. Come back when your 24h cooldown ends!"
       : "You've used your free code. Watch the full PokeStrikers video to unlock a 2nd code!";
     return json({ error: msg, reset_at: resetAt(user) }, 429);
   }
+  const spentCredit = hasCredits && user.daily_codes_used >= base;
 
-  // Hand the slot back if we can't actually deliver a code. If this claim also
-  // started the 24h window, clear that too — otherwise a failed claim would put
-  // the user on cooldown having received nothing.
+  // Hand the slot back if we can't actually deliver a code (and the referral
+  // credit with it, if one was spent). If this claim also started the 24h window,
+  // clear that too, otherwise a failed claim would put the user on cooldown
+  // having received nothing.
   const ip = clientIp(request);
   const ipKey = claimIpKey(ip);
 
+  const giveBackQuota = async () => {
+    const reset  = hadWindow ? "" : ", last_reset_date = NULL";
+    const credit = hasCredits
+      ? ", referral_credits = COALESCE(referral_credits, 0) + (CASE WHEN daily_codes_used > ? THEN 1 ELSE 0 END)"
+      : "";
+    const stmt = env.DB.prepare(
+      `UPDATE users SET daily_codes_used = daily_codes_used - 1${reset}${credit} WHERE id = ? AND daily_codes_used > 0`
+    );
+    await (hasCredits ? stmt.bind(base, user.id) : stmt.bind(user.id)).run();
+  };
+
   const releaseSlot = async () => {
-    await env.DB.prepare(
-      hadWindow
-        ? "UPDATE users SET daily_codes_used = daily_codes_used - 1 WHERE id = ? AND daily_codes_used > 0"
-        : "UPDATE users SET daily_codes_used = daily_codes_used - 1, last_reset_date = NULL WHERE id = ? AND daily_codes_used > 0"
-    ).bind(user.id).run();
+    await giveBackQuota();
     await releaseIpSlot(env, ipKey);
   };
 
@@ -52,11 +77,7 @@ export async function onRequestGet({ request, env }) {
   // trivially beaten by registering more accounts; this counts codes leaving the
   // vault to one location no matter how many accounts are behind it.
   if (!(await reserveIpSlot(env, ipKey, MAX_CLAIMS_PER_IP_PER_DAY))) {
-    await env.DB.prepare(
-      hadWindow
-        ? "UPDATE users SET daily_codes_used = daily_codes_used - 1 WHERE id = ? AND daily_codes_used > 0"
-        : "UPDATE users SET daily_codes_used = daily_codes_used - 1, last_reset_date = NULL WHERE id = ? AND daily_codes_used > 0"
-    ).bind(user.id).run();
+    await giveBackQuota();
     return json({
       error: "Codes from your network have already been claimed today. Please save some for the rest of the community and try again tomorrow!",
       reset_at: resetAt(user),
@@ -107,13 +128,37 @@ export async function onRequestGet({ request, env }) {
   // The quota was already incremented by the reservation above.
   const reset_at = new Date(new Date(windowStart).getTime() + DAY_MS).toISOString();
 
+  // Streak and referral bookkeeping must never cost anyone a code they were just
+  // handed, so a failure here is swallowed.
+  let streak = 0, best = 0, referralBonus = false;
+  if (hasCredits) {
+    try {
+      const s = nextStreak(
+        { lastDay: user.last_claim_day, streak: user.streak_count, best: user.best_streak }, utcDay());
+      streak = s.streak; best = s.best;
+      await env.DB.prepare(
+        "UPDATE users SET streak_count = ?, best_streak = ?, last_claim_day = ? WHERE id = ?"
+      ).bind(s.streak, s.best, s.lastDay, user.id).run();
+    } catch {}
+    try {
+      const verdict = await settleReferral(env, user);
+      referralBonus = !!(verdict && verdict.refereeCredit);
+    } catch {}
+  }
+
+  const creditsNow = credits - (spentCredit ? 1 : 0) + (referralBonus ? 1 : 0);
+  const used = user.daily_codes_used + 1;
+
   return json({
     code: code.code,
     pack_name: code.pack_name || "Random Pack",
     expires_at: expiresAt,
     window_ms: CLAIM_WINDOW_MS,
-    daily_codes_used: user.daily_codes_used + 1,
-    allowance,
+    daily_codes_used: used,
+    allowance: Math.max(base + creditsNow, used),
     reset_at,
+    streak,
+    best_streak: best,
+    referral_bonus: referralBonus,
   });
 }

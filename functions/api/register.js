@@ -4,6 +4,7 @@ import {
   MAX_ACCOUNTS_PER_IP, REG_WINDOW_DAYS, DAY_MS,
 } from "./_utils.js";
 import { screenUsername } from "./_profanity.js";
+import { cleanRef } from "./_phase2.js";
 
 export async function onRequestPost({ request, env }) {
   let body;
@@ -80,6 +81,24 @@ export async function onRequestPost({ request, env }) {
     }
 
     const id = res.meta.last_row_id;
+
+    // Remember who invited this account. Nothing is paid out here: the reward is
+    // only settled after the new user's first successful claim (see _referral.js).
+    // Skipped quietly if the referral table doesn't exist yet or the name is bad.
+    const refName = cleanRef(body.ref);
+    if (refName) {
+      try {
+        const referrer = await env.DB.prepare(
+          "SELECT id, is_banned FROM users WHERE username = ? COLLATE NOCASE"
+        ).bind(refName).first();
+        if (referrer && referrer.id !== id && !referrer.is_banned) {
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO referrals (referrer_id, referee_id, created_at) VALUES (?, ?, ?)"
+          ).bind(referrer.id, id, nowIso()).run();
+        }
+      } catch { /* phase 2 migration not applied yet */ }
+    }
+
     const token = await signToken(env, id);
     const user = { id, username, is_admin: 0, daily_codes_used: 0, bonus_unlocked_today: 0, last_reset_date: null };
     return json({ token, user: publicUser(user) }, 201);
