@@ -475,7 +475,8 @@ tr.row-banned td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 .spacer { height: 14px; }
 .list-steps { color: var(--muted); line-height: 1.7; padding-left: 20px; }
 .list-steps li { margin-bottom: 6px; }
-.center-screen { min-height: 70vh; display: grid; place-items: center; }
+.center-screen { min-height: 70vh; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); }
+.center-screen > * { min-width: 0; }   /* let the content shrink on phones instead of widening the page */
 .link { color: var(--blue-soft); text-decoration: none; font-weight: 600; }
 .link:hover { text-decoration: underline; }
 .foot { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 30px; }
@@ -511,3 +512,10 @@ tr.row-banned td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 .foot-links a + a::before, .social-links a + a::before { content: "·"; margin: 0 8px; color: var(--muted); }
 .social-links a { color: var(--blue-soft); }
 .ip-flag.over { background: rgba(255,77,109,.2); color: var(--bad); }
+
+/* narrow phones: tighter table cells so short tables fit without sideways scrolling */
+@media (max-width: 480px) {
+  th, td { padding: 9px 7px; }
+  table { font-size: .85rem; }
+  th { letter-spacing: .3px; font-size: .68rem; }
+}
