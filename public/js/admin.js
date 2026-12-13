@@ -77,16 +77,36 @@ if (PS.requireAuth()) {
       return counts;
     }
 
+    // Clicking an IP narrows the list to that address; the bar above it clears the filter.
+    let ipFilter = "";
+    let ipLimit = 2, ipWindow = 10;
+    const ipBar = document.getElementById("ip-filter");
+
+    function paintIpBar() {
+      if (!ipFilter) {
+        ipBar.innerHTML = `<span class="muted">Click an IP address to see every account that used it. Limit: ${ipLimit} new accounts per IP every ${ipWindow} days.</span>`;
+        return;
+      }
+      ipBar.innerHTML = `Showing accounts from <b style="font-family:ui-monospace,monospace;">${esc(ipFilter)}</b> ` +
+        `<button class="btn ghost small" id="ip-clear">Show all users</button>`;
+      document.getElementById("ip-clear").addEventListener("click", () => { ipFilter = ""; loadUsers(); });
+    }
+
     async function loadUsers() {
       try {
         const data = await PS.api("/api/admin/users");
+        ipLimit = data.ip_limit || ipLimit;
+        ipWindow = data.ip_window_days || ipWindow;
         const shared = ipCounts(data.users);
+        const list = ipFilter ? data.users.filter((u) => u.ip_address === ipFilter) : data.users;
+        paintIpBar();
 
-        usersBody.innerHTML = data.users.map((u) => {
+        usersBody.innerHTML = list.map((u) => {
           const dupes = u.ip_address ? shared.get(u.ip_address) : 0;
           const ipCell = u.ip_address
-            ? `${esc(u.ip_address)}${dupes > 1 ? ` <span class="ip-flag" title="${dupes} accounts from this IP">×${dupes}</span>` : ""}`
-            : `<span class="muted">—</span>`;
+            ? `<a href="#" class="link" data-ip="${esc(u.ip_address)}">${esc(u.ip_address)}</a>` +
+              (dupes > 1 ? ` <span class="ip-flag${dupes > ipLimit ? " over" : ""}" title="${dupes} accounts have used this IP">×${dupes}</span>` : "")
+            : `<span class="muted">Unknown</span>`;
 
           const actions = u.is_admin
             ? `<span class="muted">protected</span>`
@@ -108,8 +128,10 @@ if (PS.requireAuth()) {
               <td>${u.claimed}</td>
               <td style="white-space:nowrap;">${actions}</td>
             </tr>`;
-        }).join("") || `<tr><td colspan="10" class="muted">No users yet.</td></tr>`;
+        }).join("") || `<tr><td colspan="10" class="muted">${ipFilter ? "No accounts from that IP." : "No users yet."}</td></tr>`;
 
+        usersBody.querySelectorAll("[data-ip]").forEach((a) =>
+          a.addEventListener("click", (e) => { e.preventDefault(); ipFilter = a.dataset.ip; loadUsers(); }));
         usersBody.querySelectorAll("[data-ban]").forEach((b) =>
           b.addEventListener("click", () => setBanned(b.dataset.ban, true)));
         usersBody.querySelectorAll("[data-unban]").forEach((b) =>
@@ -186,7 +208,7 @@ if (PS.requireAuth()) {
         preview.src = `https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0&modestbranding=1`;
         previewWrap.classList.remove("hidden");
       } else {
-        bonusCurrent.textContent = "Nothing pinned — the newest non-live video from the channel is used.";
+        bonusCurrent.textContent = "Nothing pinned. The newest non-live video from the channel is used.";
         preview.src = "";
         previewWrap.classList.add("hidden");
       }
@@ -214,7 +236,7 @@ if (PS.requireAuth()) {
         bonusInput.value = d.bonus_video_id || "";
         PS.alert(alertEl, "success", d.bonus_video_id
           ? `Bonus video pinned to ${d.bonus_video_id}.`
-          : "Cleared — the newest non-live video will be used.");
+          : "Cleared. The newest non-live video will be used.");
       } catch (e) { PS.alert(alertEl, "error", e.message); }
     });
 
@@ -224,7 +246,7 @@ if (PS.requireAuth()) {
         await PS.api("/api/admin/settings", { method: "POST", body: { bonus_video_id: "" } });
         bonusInput.value = "";
         showBonus(null);
-        PS.alert(alertEl, "success", "Cleared — the newest non-live video will be used.");
+        PS.alert(alertEl, "success", "Cleared. The newest non-live video will be used.");
       } catch (e) { PS.alert(alertEl, "error", e.message); }
     });
 

@@ -164,13 +164,13 @@ export async function releaseIpSlot(env, key) {
   } catch { /* best-effort */ }
 }
 
-// Registration window: 3-day bucket (days since epoch ÷ 3, floored).
-const reg3DayWindow = () => Math.floor(Date.now() / (3 * 24 * 60 * 60 * 1000));
-export const regIpKey   = (ip) => `regip:${reg3DayWindow()}:${ip}`;
+// Registration window: one IP may create MAX_ACCOUNTS_PER_IP accounts per REG_WINDOW_DAYS.
+export const REG_WINDOW_DAYS = 10;
+const regWindow = () => Math.floor(Date.now() / (REG_WINDOW_DAYS * DAY_MS));
+export const regIpKey   = (ip) => `regip:${regWindow()}:${ip}`;
 export const claimIpKey = (ip) => `claimip:${utcDay()}:${ip}`;
 
-export const MAX_ACCOUNTS_PER_IP       = 3;   // total ever, not per-day
-export const MAX_ACCOUNTS_PER_IP_PER_DAY = 3; // burst limit per calendar day
+export const MAX_ACCOUNTS_PER_IP = 2;   // accounts per IP within REG_WINDOW_DAYS
 export const MAX_CLAIMS_PER_IP_PER_DAY = 3;
 
 /* ---------- login throttling ---------- */

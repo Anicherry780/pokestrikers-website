@@ -373,3 +373,28 @@ tr.row-banned td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
   .brand .name { font-size: 1.25rem; }
   .card { padding: 16px; }
 }
+
+/* ===== long-form public pages (guide, faq, free codes) ===== */
+.wrap.article { max-width: 800px; }
+.article h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.article .updated { color: var(--muted); font-size: .8rem; margin: -2px 0 14px; }
+.article .callout {
+  margin: 16px 0; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: rgba(0,170,255,.07);
+  color: var(--muted); font-size: .9rem; line-height: 1.55;
+}
+.article .callout b { color: var(--text); }
+.article details { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.article details summary { cursor: pointer; font-weight: 700; color: var(--text); list-style-position: outside; }
+.article details summary:hover { color: var(--blue-soft); }
+.article details p { margin: 10px 0 2px; }
+.related { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+/* ===== share buttons + footer extras ===== */
+.share-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.share-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.share-row .btn { text-decoration: none; }
+.foot-links, .social-links { margin-bottom: 8px; }
+.foot-links a + a::before, .social-links a + a::before { content: "·"; margin: 0 8px; color: var(--muted); }
+.social-links a { color: var(--blue-soft); }
+.ip-flag.over { background: rgba(255,77,109,.2); color: var(--bad); }

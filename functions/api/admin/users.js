@@ -1,4 +1,4 @@
-import { json, err, purgeUser } from "../_utils.js";
+import { json, err, purgeUser, DAY_MS, MAX_ACCOUNTS_PER_IP, REG_WINDOW_DAYS } from "../_utils.js";
 import { requireAdmin } from "./_admin.js";
 
 // GET /api/admin/users — list all users with their code-claim activity.
@@ -28,7 +28,16 @@ export async function onRequestGet({ request, env }) {
     results = (results || []).map((u) => ({ ...u, is_banned: 0, ip_address: "" }));
   }
 
-  return json({ users: results, migrated });
+  // The stored counters only reset when that user next logs in or claims, so a
+  // user whose 24h window has already ended would otherwise show "used 1" forever.
+  const now = Date.now();
+  const users = (results || []).map((u) => {
+    const started = u.last_reset_date ? new Date(u.last_reset_date).getTime() : NaN;
+    const expired = !isNaN(started) && now - started >= DAY_MS;
+    return expired ? { ...u, daily_codes_used: 0, bonus_unlocked_today: 0 } : u;
+  });
+
+  return json({ users, migrated, ip_limit: MAX_ACCOUNTS_PER_IP, ip_window_days: REG_WINDOW_DAYS });
 }
 
 // DELETE /api/admin/users — erase a user on their behalf. Body: { id }

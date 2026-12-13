@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Admin - PokeStrikers</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#04070f" />
   <link rel="stylesheet" href="css/style.css?v=20" />
   <!-- Tesseract.js OCR fallback (free, CDN, runs in browser) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -90,6 +93,7 @@
           <button class="btn ghost small" id="refresh-users">↻ Refresh</button>
         </div>
         <div class="spacer"></div>
+        <p id="ip-filter" style="margin:0 0 10px;"></p>
         <div class="table-scroll">
           <table id="users-table">
             <thead><tr>
@@ -131,6 +135,8 @@
       </section>
     </div>
   </div>
+
+  <script src="js/site-config.js?v=21"></script>
 
   <script src="js/common.js?v=20"></script>
   <script src="js/scanner.js?v=20"></script>
