@@ -28,6 +28,14 @@ if (PS.isLoggedIn() && document.getElementById("upload-card")) {
   const openFromHash = () => { if (location.hash === "#upload") setOpen(true, true); };
   openFromHash();
   window.addEventListener("hashchange", openFromHash);
+  // The menu link "Share a code" while already on the dashboard: open the card directly.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href$="#upload"]');
+    if (!a || !/dashboard/.test(location.pathname)) return;
+    e.preventDefault();
+    history.replaceState(null, "", "#upload");
+    setOpen(true, true);
+  });
 
   /* ---------- set picker, grouped by series, with admin-added sets folded in ---------- */
   function buildOptions(custom) {

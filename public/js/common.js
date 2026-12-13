@@ -117,19 +117,45 @@ const PS = {
     const user = this.getUser();
     const header = document.createElement("header");
     header.className = "site-header";
-    const on = (p) => (active === p ? ' style="color:var(--blue)"' : "");
-    const links = [];
-    let bell = "", cta = "";
-    if (this.isLoggedIn()) {
-      links.push(`<a href="dashboard.html"${on("dashboard")}>Dashboard</a>`);
-      links.push(`<a href="status.html"${on("status")}>Check Code</a>`);
-      links.push(`<a href="chat.html"${on("chat")}>Chat</a>`);
-      links.push(`<a href="notifications.html"${on("notifications")}>Notifications</a>`);
-      if (user && user.is_admin)
-        links.push(`<a href="admin.html"${on("admin")}>Admin</a>`);
-      links.push(`<a class="pill" href="profile.html"${on("profile")}>@${this.esc(user ? user.username : "")}</a>`);
-      links.push(`<a href="#" id="ps-logout">Log out</a>`);
-      // The bell sits outside the menu so it stays one tap away on a phone.
+    const loggedIn = this.isLoggedIn();
+    const isAdmin = !!(user && user.is_admin);
+    const uname = user && user.username ? user.username : "";
+    header.className = "site-header" + (loggedIn ? " is-in" : "");
+
+    // One drawer item. `key` marks the page you are on.
+    const item = (href, icon, label, key, extra = "") =>
+      `<a class="drawer-item${active === key ? " active" : ""}${extra}" href="${href}">` +
+      `<span class="di">${icon}</span><span class="dl">${label}</span></a>`;
+    const section = (title, items) =>
+      `<div class="drawer-sec"><div class="drawer-title">${title}</div>${items.join("")}</div>`;
+
+    let drawerBody, rowNav = "", bell = "", cta = "";
+    if (loggedIn) {
+      drawerBody = `
+        <a class="drawer-me" href="profile.html">
+          <span class="avatar">${this.esc((uname[0] || "?").toUpperCase())}</span>
+          <span class="who"><b>@${this.esc(uname)}</b><small>View your profile</small></span>
+        </a>` +
+        section("Your vault", [
+          item("dashboard.html", "🏠", "Dashboard", "dashboard"),
+          item("dashboard.html#upload", "📤", "Share a code", "upload"),
+          item("status.html", "🔍", "Check a code", "status"),
+          item("/leaderboard", "🏆", "Top donors", "leaderboard"),
+        ]) +
+        section("Community", [
+          item("chat.html", "💬", "Chat", "chat"),
+          item("notifications.html", "🔔", "Notifications", "notifications"),
+        ]) +
+        section("Help", [
+          item("/how-to-redeem-pokemon-tcg-live-codes", "📖", "How to redeem a code", "guide"),
+          item("/faq", "❓", "FAQ", "faq"),
+        ]) +
+        (isAdmin ? section("Admin", [item("admin.html", "🛠️", "Admin panel", "admin")]) : "") +
+        section("Account", [
+          item("profile.html", "👤", "Your profile", "profile"),
+          `<a class="drawer-item danger" href="#" id="ps-logout"><span class="di">🚪</span><span class="dl">Log out</span></a>`,
+        ]);
+      // The bell stays outside the menu so it is always one tap away.
       bell = `
         <span class="bell-wrap">
           <button class="bell" id="ps-bell" aria-label="Notifications" aria-expanded="false">
@@ -138,45 +164,85 @@ const PS = {
           <div class="bell-menu hidden" id="ps-bell-menu"></div>
         </span>`;
     } else {
-      links.push(`<a href="/how-to-redeem-pokemon-tcg-live-codes"${on("guide")}>Guide</a>`);
-      links.push(`<a href="/faq"${on("faq")}>FAQ</a>`);
-      links.push(`<a href="status.html"${on("status")}>Check Code</a>`);
-      links.push(`<a href="chat.html"${on("chat")}>Chat</a>`);
-      links.push(`<a href="login.html">Log in</a>`);
-      links.push(`<a class="btn small nav-cta" href="register.html">Sign up</a>`);
-      // On a phone the sign-up button stays visible next to the menu button.
+      drawerBody = `
+        <div class="drawer-join">
+          <b>Free Pokémon TCG Live codes</b>
+          <small>Join the community vault. No email needed.</small>
+          <a class="btn block" href="register.html">Create free account</a>
+          <a class="btn ghost block" href="login.html">Log in</a>
+        </div>` +
+        section("Explore", [
+          item("/free-pokemon-tcg-live-codes", "🎴", "Free codes by set", "free"),
+          item("status.html", "🔍", "Check a code", "status"),
+          item("/leaderboard", "🏆", "Top donors", "leaderboard"),
+          item("chat.html", "💬", "Chat", "chat"),
+        ]) +
+        section("Help", [
+          item("/how-to-redeem-pokemon-tcg-live-codes", "📖", "How to redeem a code", "guide"),
+          item("/faq", "❓", "FAQ", "faq"),
+        ]);
+      // Wide screens keep a plain row of links for visitors; phones use the drawer.
+      rowNav = `<nav class="nav row-nav" aria-label="Main">
+        <a href="/how-to-redeem-pokemon-tcg-live-codes"${active === "guide" ? ' style="color:var(--blue)"' : ""}>Guide</a>
+        <a href="/faq"${active === "faq" ? ' style="color:var(--blue)"' : ""}>FAQ</a>
+        <a href="status.html"${active === "status" ? ' style="color:var(--blue)"' : ""}>Check Code</a>
+        <a href="chat.html"${active === "chat" ? ' style="color:var(--blue)"' : ""}>Chat</a>
+        <a href="login.html">Log in</a>
+        <a class="btn small" href="register.html">Sign up</a>
+      </nav>`;
       cta = `<a class="btn small head-cta" href="register.html">Sign up</a>`;
     }
+
     header.innerHTML = `
-      <a class="brand" href="${this.isLoggedIn() ? "dashboard.html" : "index.html"}">
+      <a class="brand" href="${loggedIn ? "dashboard.html" : "index.html"}">
         <span class="logo">P</span>
         <span class="name">Poke<b>Strikers</b></span>
       </a>
       <div class="head-actions">
-        <nav class="nav" id="ps-nav" aria-label="Main">${links.join("")}</nav>
-        ${bell}${cta}
+        ${rowNav}${bell}${cta}
         <button class="menu-btn" id="ps-menu-btn" type="button" aria-label="Open menu"
                 aria-expanded="false" aria-controls="ps-nav"><i></i><i></i><i></i></button>
       </div>`;
     document.body.prepend(header);
 
-    // Hamburger menu (phones). Closes on outside tap, link tap or Escape.
+    // Slide-in menu (Facebook style): dimmed page behind, panel on the left.
+    const overlay = document.createElement("div");
+    overlay.className = "drawer-overlay";
+    const drawer = document.createElement("aside");
+    drawer.className = "drawer";
+    drawer.id = "ps-nav";
+    drawer.setAttribute("aria-label", "Menu");
+    drawer.innerHTML = `
+      <div class="drawer-head">
+        <span class="drawer-brand"><span class="logo">P</span><span>Poke<b>Strikers</b></span></span>
+        <button class="drawer-close" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <div class="drawer-scroll">${drawerBody}
+        <div class="drawer-foot">
+          <a href="/privacy">Privacy</a> · <a href="/terms">Terms &amp; legal</a>
+          <div>Unofficial fan project. Not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company.</div>
+        </div>
+      </div>`;
+    document.body.append(overlay, drawer);
+
     const menuBtn = header.querySelector("#ps-menu-btn");
-    const nav = header.querySelector("#ps-nav");
     const setMenu = (open) => {
-      nav.classList.toggle("open", open);
-      menuBtn.classList.toggle("open", open);
+      drawer.classList.toggle("open", open);
+      overlay.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", String(open));
-      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      document.body.style.overflow = open ? "hidden" : "";   // do not scroll the page behind the menu
     };
-    menuBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(!nav.classList.contains("open")); });
-    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
-    document.addEventListener("click", (e) => { if (!header.contains(e.target)) setMenu(false); });
+    menuBtn.addEventListener("click", () => setMenu(!drawer.classList.contains("open")));
+    overlay.addEventListener("click", () => setMenu(false));
+    drawer.querySelector(".drawer-close").addEventListener("click", () => setMenu(false));
+    drawer.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+    // Rotating a tablet / resizing past the breakpoint can hide the button: close the menu then.
+    window.addEventListener("resize", () => { if (getComputedStyle(menuBtn).display === "none") setMenu(false); });
 
     const lo = document.getElementById("ps-logout");
     if (lo) lo.addEventListener("click", (e) => { e.preventDefault(); this.logout(); });
-    if (this.isLoggedIn()) this.initBell();
+    if (loggedIn) this.initBell();
   },
 
   // ----- notification bell -----
