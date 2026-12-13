@@ -148,7 +148,13 @@ if (PS.requireAuth()) {
   const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const escAttr = (s) => escHtml(s);
 
+  let shareMounted = false;
   function showCode(data) {
+    PS.track("claim", { set: data.pack_name });
+    if (!shareMounted) {
+      shareMounted = true;
+      PS.mountShare(document.getElementById("share-row"), "claim_share");
+    }
     revealCode.textContent = data.code;
     revealPack.textContent = data.pack_name;
     reveal.classList.remove("hidden");

@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard - PokeStrikers</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#04070f" />
   <link rel="stylesheet" href="css/style.css?v=20" />
 </head>
 <body>
@@ -47,7 +50,13 @@
         <button class="btn" id="copy-btn">📋 Copy code</button>
         <div class="timer-bar"><i id="timer-fill" style="width:100%"></i></div>
         <p>Disappears in <span class="countdown" id="timer-text">5:00</span></p>
-        <p class="muted" style="font-size:.82rem;">Redeem at <a class="link" href="https://tcg.pokemon.com/en-us/tcgl/" target="_blank" rel="noopener">tcg.pokemon.com</a></p>
+        <p class="muted" style="font-size:.82rem;">Redeem at <a class="link" href="https://tcg.pokemon.com/en-us/tcgl/" target="_blank" rel="noopener">tcg.pokemon.com</a>.
+          Need help? Read the <a class="link" href="/how-to-redeem-pokemon-tcg-live-codes" target="_blank" rel="noopener">redeem guide</a>.</p>
+
+        <div class="share-wrap">
+          <div class="muted" style="font-size:.85rem;">Know another trainer who wants free codes? Share PokeStrikers (your code is never included):</div>
+          <div class="share-row" id="share-row"></div>
+        </div>
       </div>
     </div>
 
@@ -76,6 +85,8 @@
 
     <p class="foot">Got spare codes? <a class="link" href="upload.html">Share them with the community →</a></p>
   </div>
+
+  <script src="js/site-config.js?v=21"></script>
 
   <script src="js/common.js?v=20"></script>
   <script src="js/packs.js?v=20"></script>

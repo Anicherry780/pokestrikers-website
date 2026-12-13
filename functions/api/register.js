@@ -39,7 +39,10 @@ export async function onRequestPost({ request, env }) {
   // Rolling window: at most MAX_ACCOUNTS_PER_IP accounts per IP in any
   // REG_WINDOW_DAYS-day span, counted from the accounts actually on file.
   const ip = clientIp(request);
-  const limitMsg = `Too many accounts have been created from your location. Please try again in a few days.`;
+  const limitMsg =
+    "Accounts have already been created from your network recently. If one of them is yours, please log in " +
+    "with it and leave some codes for the rest of the community. You can claim again when your 24-hour timer " +
+    "ends. If you're a different person on the same network, try again in a few days or contact us.";
   if (ip && ip !== "unknown") {
     try {
       const since = new Date(Date.now() - REG_WINDOW_DAYS * DAY_MS).toISOString();

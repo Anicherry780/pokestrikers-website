@@ -137,6 +137,8 @@ const PS = {
       links.push(`<a class="pill" href="profile.html"${on("profile")}>@${this.esc(user ? user.username : "")}</a>`);
       links.push(`<a href="#" id="ps-logout">Log out</a>`);
     } else {
+      links.push(`<a href="/how-to-redeem-pokemon-tcg-live-codes"${on("guide")}>Guide</a>`);
+      links.push(`<a href="/faq"${on("faq")}>FAQ</a>`);
       links.push(`<a href="status.html"${on("status")}>Check Code</a>`);
       links.push(`<a href="chat.html"${on("chat")}>Chat</a>`);
       links.push(`<a href="login.html">Log in</a>`);
@@ -215,18 +217,123 @@ const PS = {
     setInterval(load, 60000);
   },
 
-  // Legal footer, appended to every page that loads this script.
+  // ----- site config (js/site-config.js) -----
+  cfg() { return typeof SITE !== "undefined" ? SITE : { url: location.origin, socials: {}, analytics: {} }; },
+
+  // ----- analytics (privacy-friendly, off until a provider is set in site-config.js) -----
+  loadAnalytics() {
+    const a = this.cfg().analytics || {};
+    const add = (src, attrs) => {
+      const s = document.createElement("script");
+      s.defer = true; s.src = src;
+      for (const k in attrs) s.setAttribute(k, attrs[k]);
+      document.head.appendChild(s);
+    };
+    if (a.provider === "plausible" && a.plausible && a.plausible.domain) {
+      window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };
+      add(a.plausible.src, { "data-domain": a.plausible.domain });
+    } else if (a.provider === "umami" && a.umami && a.umami.websiteId) {
+      add(a.umami.src, { "data-website-id": a.umami.websiteId });
+    }
+  },
+
+  // Custom event, e.g. PS.track("claim", { set: "Delta Reign" }). Silent no-op when analytics is off.
+  track(name, props) {
+    try {
+      const p = (this.cfg().analytics || {}).provider;
+      if (p === "plausible" && window.plausible) window.plausible(name, props ? { props } : undefined);
+      else if (p === "umami" && window.umami) window.umami.track(name, props);
+    } catch {}
+  },
+
+  // First-touch UTM tags, remembered so a signup a few pages later can still be attributed.
+  captureUtm() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const found = {};
+      for (const k of ["utm_source", "utm_medium", "utm_campaign"]) {
+        const v = (q.get(k) || "").slice(0, 60);
+        if (v) found[k] = v;
+      }
+      if (Object.keys(found).length && !localStorage.getItem("ps_utm"))
+        localStorage.setItem("ps_utm", JSON.stringify(found));
+    } catch {}
+  },
+  getUtm() {
+    try { return JSON.parse(localStorage.getItem("ps_utm") || "{}"); } catch { return {}; }
+  },
+
+  // ----- sharing -----
+  // `source` becomes utm_source so analytics shows which platform a visit came from.
+  shareUrl(source, campaign) {
+    const u = new URL(this.cfg().url + "/");
+    u.searchParams.set("utm_source", source);
+    u.searchParams.set("utm_medium", "social");
+    u.searchParams.set("utm_campaign", campaign || "share");
+    return u.toString();
+  },
+
+  // Fills `container` with share buttons. Never includes a promo code in the message.
+  mountShare(container, campaign, customText) {
+    if (!container) return;
+    const text = customText || this.cfg().shareText || "Free Pokémon TCG Live promo codes on PokeStrikers:";
+    const enc = encodeURIComponent;
+    const targets = [
+      ["Reddit",   "reddit",   (u) => `https://www.reddit.com/submit?url=${enc(u)}&title=${enc(text)}`],
+      ["X",        "x",        (u) => `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(u)}`],
+      ["WhatsApp", "whatsapp", (u) => `https://wa.me/?text=${enc(text + " " + u)}`],
+      ["Telegram", "telegram", (u) => `https://t.me/share/url?url=${enc(u)}&text=${enc(text)}`],
+      ["Facebook", "facebook", (u) => `https://www.facebook.com/sharer/sharer.php?u=${enc(u)}`],
+      ["Bluesky",  "bluesky",  (u) => `https://bsky.app/intent/compose?text=${enc(text + " " + u)}`],
+    ];
+    container.innerHTML = targets.map(([label, src, mk]) =>
+      `<a class="btn ghost small" target="_blank" rel="noopener" data-share="${src}" href="${this.esc(mk(this.shareUrl(src, campaign)))}">${label}</a>`
+    ).join("") +
+      `<button class="btn ghost small" type="button" data-share="copy">Copy link (Discord, DMs)</button>`;
+
+    container.addEventListener("click", async (e) => {
+      const el = e.target.closest("[data-share]");
+      if (!el) return;
+      const platform = el.dataset.share;
+      this.track("share", { platform, campaign: campaign || "share" });
+      if (platform !== "copy") return;
+      const link = this.shareUrl("copy", campaign);
+      try { await navigator.clipboard.writeText(`${text} ${link}`); el.textContent = "Copied!"; }
+      catch { window.prompt("Copy this message:", `${text} ${link}`); }
+      setTimeout(() => { el.textContent = "Copy link (Discord, DMs)"; }, 2000);
+    });
+  },
+
+  // Footer on every page: site links, social links (only the ones filled in), and the
+  // not-affiliated disclaimer.
   mountLegalFooter() {
     if (document.getElementById("ps-legal")) return;
-    const p = document.createElement("p");
+    const names = { youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", discord: "Discord",
+                    x: "X", bluesky: "Bluesky", reddit: "Reddit" };
+    const socials = this.cfg().socials || {};
+    const social = Object.keys(names).filter((k) => /^https?:\/\//.test(socials[k] || ""))
+      .map((k) => `<a href="${this.esc(socials[k])}" target="_blank" rel="noopener me">${names[k]}</a>`).join("");
+
+    const p = document.createElement("footer");
     p.id = "ps-legal";
     p.className = "legal-foot";
     p.innerHTML =
-      `<a href="privacy.html">Privacy</a> · <a href="terms.html">Terms &amp; legal</a><br />` +
+      `<nav class="foot-links" aria-label="Site">` +
+        `<a href="/how-to-redeem-pokemon-tcg-live-codes">How to redeem</a>` +
+        `<a href="/free-pokemon-tcg-live-codes">Free codes</a>` +
+        `<a href="/faq">FAQ</a>` +
+        `<a href="status.html">Check a code</a>` +
+        `<a href="privacy.html">Privacy</a>` +
+        `<a href="terms.html">Terms &amp; legal</a>` +
+      `</nav>` +
+      (social ? `<div class="social-links">${social}</div>` : "") +
       `Unofficial fan project. Not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company.`;
     document.body.appendChild(p);
   },
 };
+
+PS.captureUtm();
+PS.loadAnalytics();
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => PS.mountLegalFooter());

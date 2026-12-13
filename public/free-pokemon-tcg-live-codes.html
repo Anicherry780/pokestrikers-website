@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Pokémon TCG Live Promo Codes by Set | PokeStrikers</title>
+  <meta name="description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <link rel="canonical" href="https://pokestrikers.com/free-pokemon-tcg-live-codes" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PokeStrikers" />
+  <meta property="og:title" content="Free Pokémon TCG Live Promo Codes by Set | PokeStrikers" />
+  <meta property="og:description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <meta property="og:url" content="https://pokestrikers.com/free-pokemon-tcg-live-codes" />
+  <meta property="og:image" content="https://pokestrikers.com/img/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="PokeStrikers: free Pokémon TCG Live promo codes" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Free Pokémon TCG Live Promo Codes by Set | PokeStrikers" />
+  <meta name="twitter:description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <meta name="twitter:image" content="https://pokestrikers.com/img/og-image.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#04070f" />
+  <link rel="stylesheet" href="css/style.css?v=21" />
+</head>
+<body>
+  <div class="wrap article">
+    <article class="card legal">
+      <h1 class="title-glow">Free Pokémon TCG Live promo codes</h1>
+      <p class="updated">Last updated: <time datetime="2026-12-13">13 December 2026</time>. The counts below are live.</p>
+
+      <p>PokeStrikers is a community vault. Trainers upload promo codes they do not need, and other trainers
+         claim them for free. This page shows what is in the vault right now. Every claim is a one-time code
+         handed to one person, so the codes themselves are only shown to logged-in members.</p>
+
+      <div class="stat-grid" style="margin:16px 0;">
+        <div class="stat"><div class="num" id="sr-total">…</div><div class="label">Codes available</div></div>
+        <div class="stat"><div class="num" id="sr-sets">…</div><div class="label">Sets with codes</div></div>
+      </div>
+
+      <h2>Sets with codes available</h2>
+      <p>Counts checked on <span id="sr-checked">today</span>. They change as codes are claimed and uploaded.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Set name</th><th>Codes available</th></tr></thead>
+          <tbody id="vault-body"><tr><td colspan="2" class="muted">Loading the vault…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="row" style="margin-top:16px;">
+        <a class="btn" href="register.html?utm_source=free_codes&amp;utm_medium=site&amp;utm_campaign=free_codes_page">Create free account</a>
+        <a class="btn ghost" href="login.html">Log in</a>
+      </div>
+
+      <h2>How claiming works</h2>
+      <ol class="list-steps">
+        <li><b>Sign up</b> with a username and password. No email address is needed.</li>
+        <li><b>Claim one code</b> every 24 hours and pick the set you want, or take any available set.</li>
+        <li><b>Copy it within 5 minutes.</b> It is yours alone, then it disappears from the page.</li>
+        <li><b>Unlock a second code</b> by watching the full PokeStrikers video on your dashboard.</li>
+        <li><b>Redeem it</b> in the game. Our <a class="link" href="/how-to-redeem-pokemon-tcg-live-codes">redeem guide</a>
+            shows how.</li>
+      </ol>
+
+      <div class="callout">
+        <b>Please note:</b> codes are shared by the community and PokeStrikers does not make or sell them. A code
+        can already be used or expired outside our control, so we cannot guarantee that every code works.
+      </div>
+
+      <h2>Got spare codes?</h2>
+      <p>Uploading codes you will not use keeps the vault stocked for everyone. Members can type a code in or scan
+         it with their camera on the upload page.</p>
+
+      <h2>Share this page</h2>
+      <div class="share-row" id="share-row" style="justify-content:flex-start;"></div>
+
+      <div class="related">
+        <a class="pill" href="/how-to-redeem-pokemon-tcg-live-codes">How to redeem</a>
+        <a class="pill" href="/faq">FAQ</a>
+        <a class="pill" href="status.html">Check a code</a>
+      </div>
+    </article>
+  </div>
+
+  <script src="js/site-config.js?v=21"></script>
+  <script src="js/common.js?v=21"></script>
+  <script>
+    PS.mountHeader("free");
+    PS.mountShare(document.getElementById("share-row"), "free_codes_page",
+      "Free Pokémon TCG Live promo codes, shared by the community on PokeStrikers:");
+
+    // The server normally fills the table before it reaches you. If it did not
+    // (for example the page was served from cache), load the same counts here.
+    const body = document.getElementById("vault-body");
+    if (body.dataset.ssr !== "1") {
+      fetch("/api/packs").then((r) => r.json()).then(({ packs }) => {
+        const list = packs || [];
+        document.getElementById("sr-total").textContent = list.reduce((n, p) => n + p.count, 0);
+        document.getElementById("sr-sets").textContent = list.length;
+        document.getElementById("sr-checked").textContent = new Date().toISOString().slice(0, 10);
+        body.innerHTML = list.map((p) =>
+          `<tr><td>${PS.esc(p.pack_name)}</td><td><b style="color:var(--blue)">${p.count}</b></td></tr>`).join("")
+          || `<tr><td colspan="2" class="muted">The vault is empty right now. Check back soon.</td></tr>`;
+      }).catch(() => {
+        body.innerHTML = `<tr><td colspan="2" class="muted">Could not load the vault. Try again shortly.</td></tr>`;
+      });
+    }
+  </script>
+</body>
+</html>

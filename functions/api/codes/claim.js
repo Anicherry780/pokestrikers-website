@@ -58,7 +58,7 @@ export async function onRequestGet({ request, env }) {
         : "UPDATE users SET daily_codes_used = daily_codes_used - 1, last_reset_date = NULL WHERE id = ? AND daily_codes_used > 0"
     ).bind(user.id).run();
     return json({
-      error: "This location has already claimed its codes for today. Try again tomorrow!",
+      error: "Codes from your network have already been claimed today. Please save some for the rest of the community and try again tomorrow!",
       reset_at: resetAt(user),
     }, 429);
   }

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /upload
+Disallow: /profile
+Disallow: /notifications
+Disallow: /chat
+Disallow: /login
+
+Sitemap: https://pokestrikers.com/sitemap.xml
