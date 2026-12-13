@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
-  <link rel="stylesheet" href="css/style.css?v=36" />
+  <link rel="stylesheet" href="css/style.css?v=37" />
   <!-- Tesseract.js OCR fallback (free, CDN, runs in browser) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -72,8 +72,12 @@
         <h3 class="title-glow">Add a single code</h3>
         <label for="single-code">Code</label>
         <input id="single-code" placeholder="XXX-XXXX-XXX-XXX" style="text-transform:uppercase;font-family:ui-monospace,monospace;" />
-        <label for="single-pack">Pack name (optional)</label>
-        <input id="single-pack" placeholder="Random Pack" />
+        <label for="single-pack">Pack / set name</label>
+        <select id="single-pack"></select>
+        <div id="single-custom-wrap" class="hidden">
+          <label for="single-custom-pack">Type pack name</label>
+          <input id="single-custom-pack" placeholder="e.g. Special Promo" />
+        </div>
         <div class="spacer"></div>
         <button class="btn" id="single-add">Add code</button>
 
@@ -136,10 +140,11 @@
     </div>
   </div>
 
-  <script src="js/site-config.js?v=36"></script>
+  <script src="js/site-config.js?v=37"></script>
 
-  <script src="js/common.js?v=36"></script>
-  <script src="js/scanner.js?v=36"></script>
-  <script src="js/admin.js?v=36"></script>
+  <script src="js/common.js?v=37"></script>
+  <script src="js/packs.js?v=37"></script>
+  <script src="js/scanner.js?v=37"></script>
+  <script src="js/admin.js?v=37"></script>
 </body>
 </html>

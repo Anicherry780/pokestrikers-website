@@ -168,15 +168,54 @@ if (PS.requireAuth()) {
     document.getElementById("refresh-users").addEventListener("click", loadUsers);
 
     /* ---------- single add ---------- */
+    // Same set picker as the member upload card: starts on "Select pack…" so a
+    // set is always chosen on purpose.
+    const singlePack   = document.getElementById("single-pack");
+    const singleCustom = document.getElementById("single-custom-pack");
+    const singleWrap   = document.getElementById("single-custom-wrap");
+
+    function buildSinglePacks(custom) {
+      const extras = custom || [];
+      const seen = new Set();
+      const names = [...extras.map((e) => e.name), ...POKE_PACKS].filter((p) => {
+        const k = String(p).toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      const prev = singlePack.value;
+      const opts = ['<option value="" selected>Select pack…</option>',
+                    '<option value="Random Pack">Random Pack (unknown set)</option>'];
+      for (const group of groupBySeries(names, extras)) {
+        opts.push(`<optgroup label="${esc(group.series)}">`);
+        for (const p of group.items) opts.push(`<option value="${esc(p)}">${esc(p)}</option>`);
+        opts.push("</optgroup>");
+      }
+      opts.push('<option value="__other__">Other (type my own)…</option>');
+      singlePack.innerHTML = opts.join("");
+      if ([...singlePack.options].some((o) => o.value === prev)) singlePack.value = prev;
+    }
+    buildSinglePacks([]);
+    PS.api("/api/sets").then((d) => buildSinglePacks(d.sets)).catch(() => {});
+    singlePack.addEventListener("change", () => {
+      singleWrap.classList.toggle("hidden", singlePack.value !== "__other__");
+    });
+
     document.getElementById("single-add").addEventListener("click", async () => {
       const code = document.getElementById("single-code").value.trim().toUpperCase();
-      const pack = document.getElementById("single-pack").value.trim();
+      const pack = singlePack.value === "__other__" ? singleCustom.value.trim() : singlePack.value;
       PS.clearAlert(alertEl);
+      if (!pack) {
+        PS.alert(alertEl, "error", singlePack.value === "__other__" ? "Please type the pack name." : "Please select a pack first.");
+        return;
+      }
       try {
         await PS.api("/api/codes/upload", { method: "POST", body: { code, pack_name: pack } });
-        PS.alert(alertEl, "success", `Added ${code}.`);
+        PS.alert(alertEl, "success", `Added ${code} (${pack}).`);
         document.getElementById("single-code").value = "";
-        document.getElementById("single-pack").value = "";
+        singlePack.value = "";
+        singleCustom.value = "";
+        singleWrap.classList.add("hidden");
         loadCodes();
       } catch (e) { PS.alert(alertEl, "error", e.message); }
     });
