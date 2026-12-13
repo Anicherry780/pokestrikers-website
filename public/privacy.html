@@ -40,6 +40,9 @@
         <li><b>Your password, hashed.</b> Stored as a PBKDF2-SHA256 hash with a random salt. We never
             store, log, or have any way to read your actual password.</li>
         <li><b>The date you joined.</b></li>
+        <li><b>The IP address you signed up from.</b> Kept only to limit how many accounts one network can
+            create and to spot abuse. It is visible to the site administrator only, never to other users,
+            and it is erased when your account is deleted. Accounts created before this was introduced have none on file.</li>
       </ul>
 
       <p>As you use the site we also store:</p>
