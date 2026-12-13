@@ -119,38 +119,61 @@ const PS = {
     header.className = "site-header";
     const on = (p) => (active === p ? ' style="color:var(--blue)"' : "");
     const links = [];
+    let bell = "", cta = "";
     if (this.isLoggedIn()) {
       links.push(`<a href="dashboard.html"${on("dashboard")}>Dashboard</a>`);
-      links.push(`<a href="upload.html"${on("upload")}>Upload</a>`);
       links.push(`<a href="status.html"${on("status")}>Check Code</a>`);
       links.push(`<a href="chat.html"${on("chat")}>Chat</a>`);
       links.push(`<a href="notifications.html"${on("notifications")}>Notifications</a>`);
       if (user && user.is_admin)
         links.push(`<a href="admin.html"${on("admin")}>Admin</a>`);
-      links.push(`
+      links.push(`<a class="pill" href="profile.html"${on("profile")}>@${this.esc(user ? user.username : "")}</a>`);
+      links.push(`<a href="#" id="ps-logout">Log out</a>`);
+      // The bell sits outside the menu so it stays one tap away on a phone.
+      bell = `
         <span class="bell-wrap">
           <button class="bell" id="ps-bell" aria-label="Notifications" aria-expanded="false">
             🔔<span class="bell-badge hidden" id="ps-bell-badge">0</span>
           </button>
           <div class="bell-menu hidden" id="ps-bell-menu"></div>
-        </span>`);
-      links.push(`<a class="pill" href="profile.html"${on("profile")}>@${this.esc(user ? user.username : "")}</a>`);
-      links.push(`<a href="#" id="ps-logout">Log out</a>`);
+        </span>`;
     } else {
       links.push(`<a href="/how-to-redeem-pokemon-tcg-live-codes"${on("guide")}>Guide</a>`);
       links.push(`<a href="/faq"${on("faq")}>FAQ</a>`);
       links.push(`<a href="status.html"${on("status")}>Check Code</a>`);
       links.push(`<a href="chat.html"${on("chat")}>Chat</a>`);
       links.push(`<a href="login.html">Log in</a>`);
-      links.push(`<a class="btn small" href="register.html">Sign up</a>`);
+      links.push(`<a class="btn small nav-cta" href="register.html">Sign up</a>`);
+      // On a phone the sign-up button stays visible next to the menu button.
+      cta = `<a class="btn small head-cta" href="register.html">Sign up</a>`;
     }
     header.innerHTML = `
       <a class="brand" href="${this.isLoggedIn() ? "dashboard.html" : "index.html"}">
         <span class="logo">P</span>
         <span class="name">Poke<b>Strikers</b></span>
       </a>
-      <nav class="nav">${links.join("")}</nav>`;
+      <div class="head-actions">
+        <nav class="nav" id="ps-nav" aria-label="Main">${links.join("")}</nav>
+        ${bell}${cta}
+        <button class="menu-btn" id="ps-menu-btn" type="button" aria-label="Open menu"
+                aria-expanded="false" aria-controls="ps-nav"><i></i><i></i><i></i></button>
+      </div>`;
     document.body.prepend(header);
+
+    // Hamburger menu (phones). Closes on outside tap, link tap or Escape.
+    const menuBtn = header.querySelector("#ps-menu-btn");
+    const nav = header.querySelector("#ps-nav");
+    const setMenu = (open) => {
+      nav.classList.toggle("open", open);
+      menuBtn.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+    menuBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(!nav.classList.contains("open")); });
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("click", (e) => { if (!header.contains(e.target)) setMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
     const lo = document.getElementById("ps-logout");
     if (lo) lo.addEventListener("click", (e) => { e.preventDefault(); this.logout(); });
     if (this.isLoggedIn()) this.initBell();

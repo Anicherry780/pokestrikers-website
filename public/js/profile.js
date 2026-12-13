@@ -84,7 +84,7 @@ if (PS.requireAuth()) {
           <td><span class="badge ${PS.esc(r.status)}">${PS.esc(r.status)}</span></td>
           <td>${PS.esc(day(r.uploaded_at))}</td>
         </tr>`).join("")
-        || `<tr><td colspan="3" class="muted">Nothing shared yet. <a class="link" href="upload.html">Upload a code →</a></td></tr>`;
+        || `<tr><td colspan="3" class="muted">Nothing shared yet. <a class="link" href="dashboard.html#upload">Upload a code →</a></td></tr>`;
     } catch (e) {
       PS.alert(alertEl, "error", e.message);
     }

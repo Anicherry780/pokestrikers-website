@@ -42,7 +42,7 @@ function render(d) {
       cls = "info";
       head = "🔍 Not found in the vault";
       body = `Nobody has shared this code on PokeStrikers.
-              <a class="link" href="upload.html">Got it spare? Upload it →</a>`;
+              <a class="link" href="dashboard.html#upload">Got it spare? Upload it →</a>`;
   }
 
   result.className = `status-result ${cls}`;

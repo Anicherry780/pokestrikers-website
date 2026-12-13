@@ -73,6 +73,49 @@ body::before {
 .nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 4px; }
 .nav a:hover { color: var(--blue-soft); }
+.head-actions { display: flex; align-items: center; gap: 10px; }
+.menu-btn, .head-cta { display: none; }
+.menu-btn {
+  width: 44px; height: 40px; padding: 0; cursor: pointer;
+  flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  background: transparent; border: 1px solid var(--border); border-radius: 10px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.menu-btn:hover, .menu-btn.open { border-color: var(--blue); box-shadow: var(--glow-soft); }
+.menu-btn i {
+  display: block; width: 20px; height: 2px; border-radius: 2px; background: var(--text);
+  transition: transform .2s, opacity .2s;
+}
+.menu-btn.open i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.menu-btn.open i:nth-child(2) { opacity: 0; }
+.menu-btn.open i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* phones and small tablets: collapse the links into a dropdown menu */
+@media (max-width: 820px) {
+  .site-header { flex-wrap: nowrap; padding: 14px 16px; }
+  .head-actions { gap: 8px; }
+  .menu-btn { display: inline-flex; }
+  .head-cta { display: inline-flex; }
+  .nav-cta { display: none; }
+  .nav {
+    display: none; position: absolute; top: calc(100% - 4px); left: 12px; right: 12px; z-index: 40;
+    flex-direction: column; align-items: stretch; gap: 2px; padding: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.6);
+  }
+  .nav.open { display: flex; }
+  .nav a { padding: 13px 14px; border-radius: 10px; font-size: 1.02rem; }
+  .nav a:hover { background: rgba(0,120,220,.12); }
+  .nav a.pill { background: transparent; border: 0; font-size: 1.02rem; color: var(--blue-soft); }
+  /* the notification dropdown spans the screen instead of hanging off the bell */
+  .site-header .bell-wrap { position: static; }
+  .site-header .bell-menu { top: calc(100% - 4px); left: 12px; right: 12px; width: auto; }
+}
+@media (max-width: 420px) {
+  .brand { gap: 9px; }
+  .brand .logo { width: 36px; height: 36px; font-size: 17px; }
+  .brand .name { font-size: 1.1rem; }
+}
 
 /* ===== buttons ===== */
 .btn {

@@ -395,6 +395,9 @@ if (PS.requireAuth()) {
     setEmbed();
   }
 
+  // A code was just shared from the card below: refresh the vault counts.
+  document.addEventListener("ps:uploaded", () => refresh());
+
   /* ================= init ================= */
   // Render bonus + claim immediately from cached state so the page isn't blank
   // while /api/me loads; refresh() then corrects with the authoritative state.
