@@ -82,6 +82,10 @@ if (PS.requireAuth()) {
           <p class="muted">Check the end date in the small print of the picture.</p>` : ""}
         <label>What you get</label><input data-f="reward" maxlength="160" value="${esc(c.reward || "")}" />
         <label>End date and time</label><input data-f="ends" type="datetime-local" value="${toLocal(c.ends_at)}" />
+        <label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
+          <input data-f="guess" type="checkbox" style="width:auto;flex:none;"${c.date_guess || c.status === "nodate" ? " checked" : ""} />
+          <span>Pokémon did not announce this date. Visitors see "End date not announced", and the code still comes off on the date above.</span>
+        </label>
         <div class="spacer"></div>
         <div class="row">
           <button class="btn small" type="button" data-act="approve">${button}</button>
@@ -135,6 +139,7 @@ if (PS.requireAuth()) {
         await PS.api("/api/admin/public-codes", { method: "POST", body: {
           action: btn.dataset.act, code, reward: val("reward"),
           ends_at: ends ? new Date(ends).toISOString() : "",
+          date_guess: !!(box.querySelector('[data-f="guess"]') || {}).checked,
         } });
         PS.alert(alertEl, "success", btn.dataset.act === "approve"
           ? `${code} is on the website until ${new Date(ends).toLocaleString()}.` : `${code} was taken off the list.`);

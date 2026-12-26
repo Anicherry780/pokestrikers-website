@@ -26,24 +26,34 @@ async function createTable(env) {
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS public_codes (
       code TEXT PRIMARY KEY, reward TEXT NOT NULL DEFAULT '', ends_at TEXT,
       status TEXT NOT NULL, posted_at TEXT, post_url TEXT, image_url TEXT,
-      created_at TEXT NOT NULL, approved_at TEXT)`),
+      created_at TEXT NOT NULL, approved_at TEXT, date_guess INTEGER NOT NULL DEFAULT 0)`),
     ...FIRST.map(([code, reward, ends, posted]) => env.DB.prepare(
       `INSERT OR IGNORE INTO public_codes (code, reward, ends_at, status, posted_at, created_at, approved_at)
        VALUES (?, ?, ?, 'live', ?, ?, ?)`).bind(code, reward, ends, posted, at, at)),
   ]);
 }
+// date_guess = 1 means the end date is the admin's own guess: visitors see "End
+// date not announced", and the date only decides when the code comes off.
+// The first version of the table did not have it.
+async function addDateGuess(env) {
+  try { await env.DB.prepare("ALTER TABLE public_codes ADD COLUMN date_guess INTEGER NOT NULL DEFAULT 0").run(); }
+  catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  await env.DB.prepare("UPDATE public_codes SET date_guess = 1 WHERE code = 'MAL03CC7PM5H8T'").run();
+}
 export async function withTable(env, fn) {
   try { return await fn(); }
   catch (e) {
-    if (!/no such table/i.test(String(e && e.message))) throw e;
-    await createTable(env);
+    const msg = String(e && e.message);
+    if (/no such table/i.test(msg)) await createTable(env);
+    else if (/no such column|no column named/i.test(msg)) await addDateGuess(env);
+    else throw e;
     return fn();
   }
 }
 
 export async function livePublicCodes(env) {
   const { results } = await withTable(env, () => env.DB.prepare(
-    `SELECT code, reward, ends_at, approved_at FROM public_codes
+    `SELECT code, reward, ends_at, approved_at, date_guess FROM public_codes
       WHERE status = 'live' AND ends_at > ? ORDER BY posted_at DESC, approved_at DESC`
   ).bind(nowIso()).all());
   return results || [];
@@ -104,9 +114,9 @@ const day = (iso) => new Intl.DateTimeFormat("en-GB", {
   timeZone: "America/Los_Angeles", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
 const rowsHtml = (codes) => codes.map((c) =>
-  `<tr data-ends="${esc(c.ends_at)}"><td><b class="pub-code">${esc(c.code)}</b>` +
+  `<tr${c.date_guess ? "" : ` data-ends="${esc(c.ends_at)}"`}><td><b class="pub-code">${esc(c.code)}</b>` +
   `<button type="button" class="btn small ghost" data-copy="${esc(c.code)}">Copy</button></td>` +
-  `<td class="pub-reward">${esc(c.reward)}<span class="muted">Ends ${esc(day(c.ends_at))}</span></td></tr>`).join("");
+  `<td class="pub-reward">${esc(c.reward)}<span class="muted">${c.date_guess ? "End date not announced" : `Ends ${esc(day(c.ends_at))}`}</span></td></tr>`).join("");
 
 // Rewrites the codes table in a page. If the database cannot be read, the rows
 // written in the page itself stay, minus any whose end time has passed.

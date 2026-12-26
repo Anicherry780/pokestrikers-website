@@ -8,10 +8,10 @@ export async function onRequestGet({ request, env }) {
   if (!admin) return err("Admin access required.", 403);
 
   const { checked, news } = await syncFound(env, request, admin);
-  const { results } = await env.DB.prepare(
-    `SELECT code, reward, ends_at, status, posted_at, post_url, image_url FROM public_codes
+  const { results } = await withTable(env, () => env.DB.prepare(
+    `SELECT code, reward, ends_at, status, posted_at, post_url, image_url, date_guess FROM public_codes
       WHERE status IN ('waiting', 'nodate', 'live') ORDER BY posted_at DESC`
-  ).all();
+  ).all());
   return json({
     codes: results || [],
     news,
@@ -21,7 +21,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 // POST /api/admin/public-codes
-//   { action: "approve", code, reward, ends_at }  show it (also adds or edits by hand)
+//   { action: "approve", code, reward, ends_at, date_guess }  show it (also adds or edits by hand)
 //   { action: "remove", code }                    take it off / ignore it
 export async function onRequestPost({ request, env }) {
   if (!(await requireAdmin(request, env))) return err("Admin access required.", 403);
@@ -49,9 +49,9 @@ export async function onRequestPost({ request, env }) {
 
   const now = nowIso();
   await withTable(env, () => env.DB.prepare(
-    `INSERT INTO public_codes (code, reward, ends_at, status, posted_at, created_at, approved_at)
-       VALUES (?1, ?2, ?3, 'live', ?4, ?4, ?4)
-     ON CONFLICT(code) DO UPDATE SET reward = ?2, ends_at = ?3, status = 'live', approved_at = ?4`
-  ).bind(code, reward, new Date(end).toISOString(), now).run());
+    `INSERT INTO public_codes (code, reward, ends_at, status, posted_at, created_at, approved_at, date_guess)
+       VALUES (?1, ?2, ?3, 'live', ?4, ?4, ?4, ?5)
+     ON CONFLICT(code) DO UPDATE SET reward = ?2, ends_at = ?3, status = 'live', approved_at = ?4, date_guess = ?5`
+  ).bind(code, reward, new Date(end).toISOString(), now, b.date_guess ? 1 : 0).run());
   return json({ code, live: true });
 }
