@@ -143,6 +143,7 @@ const PS = {
           item("/leaderboard", "🏆", "Top donors", "leaderboard"),
         ]) +
         section("Community", [
+          item("/free-pokemon-tcg-live-codes", "🎴", "Free codes", "free"),
           item("chat.html", "💬", "Chat", "chat"),
           item("notifications.html", "🔔", "Notifications", "notifications"),
         ]) +
@@ -172,7 +173,7 @@ const PS = {
           <a class="btn ghost block" href="login.html">Log in</a>
         </div>` +
         section("Explore", [
-          item("/free-pokemon-tcg-live-codes", "🎴", "Free codes by set", "free"),
+          item("/free-pokemon-tcg-live-codes", "🎴", "Free codes", "free"),
           item("status.html", "🔍", "Check a code", "status"),
           item("/leaderboard", "🏆", "Top donors", "leaderboard"),
           item("chat.html", "💬", "Chat", "chat"),
@@ -183,6 +184,7 @@ const PS = {
         ]);
       // Wide screens keep a plain row of links for visitors; phones use the drawer.
       rowNav = `<nav class="nav row-nav" aria-label="Main">
+        <a href="/free-pokemon-tcg-live-codes"${active === "free" ? ' style="color:var(--blue)"' : ""}>Free Codes</a>
         <a href="/how-to-redeem-pokemon-tcg-live-codes"${active === "guide" ? ' style="color:var(--blue)"' : ""}>Guide</a>
         <a href="/faq"${active === "faq" ? ' style="color:var(--blue)"' : ""}>FAQ</a>
         <a href="status.html"${active === "status" ? ' style="color:var(--blue)"' : ""}>Check Code</a>

@@ -3,35 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-  <title>Free Pokémon TCG Live Promo Codes by Set | PokeStrikers</title>
-  <meta name="description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <title>Free Pokémon TCG Live Codes: Working List | PokeStrikers</title>
+  <meta name="description" content="Working Pokémon TCG Live codes anyone can redeem, no account needed, with rewards and end dates. Plus free one-time codes shared by the community." />
   <link rel="canonical" href="https://pokestrikers.com/free-pokemon-tcg-live-codes" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PokeStrikers" />
-  <meta property="og:title" content="Free Pokémon TCG Live Promo Codes by Set | PokeStrikers" />
-  <meta property="og:description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <meta property="og:title" content="Free Pokémon TCG Live Codes: Working List | PokeStrikers" />
+  <meta property="og:description" content="Working Pokémon TCG Live codes anyone can redeem, no account needed, with rewards and end dates. Plus free one-time codes shared by the community." />
   <meta property="og:url" content="https://pokestrikers.com/free-pokemon-tcg-live-codes" />
   <meta property="og:image" content="https://pokestrikers.com/img/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="PokeStrikers: free Pokémon TCG Live promo codes" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Free Pokémon TCG Live Promo Codes by Set | PokeStrikers" />
-  <meta name="twitter:description" content="See which Pokémon TCG Live sets have free promo codes available right now. Sign up free to claim one code every 24 hours, plus a bonus code." />
+  <meta name="twitter:title" content="Free Pokémon TCG Live Codes: Working List | PokeStrikers" />
+  <meta name="twitter:description" content="Working Pokémon TCG Live codes anyone can redeem, no account needed, with rewards and end dates. Plus free one-time codes shared by the community." />
   <meta name="twitter:image" content="https://pokestrikers.com/img/og-image.png" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
   <link rel="stylesheet" href="css/style.css?v=39" />
+  <style>
+    .pub-code { display: block; margin-bottom: 8px; }
+    .pub-reward { white-space: normal; line-height: 1.5; }
+    .pub-reward span { display: block; font-size: .85rem; }
+  </style>
 </head>
 <body>
   <div class="wrap article">
     <article class="card legal">
-      <h1 class="title-glow">Free Pokémon TCG Live promo codes</h1>
-      <p class="updated">Last updated: <time datetime="2026-12-13">13 December 2026</time>. The counts below are live.</p>
+      <h1 class="title-glow">Free Pokémon TCG Live codes</h1>
+      <p class="updated">Last updated: <time datetime="2026-12-26">26 December 2026</time>.</p>
 
+      <h2>Codes everyone can use</h2>
+      <p>No PokeStrikers account needed. Copy a code and redeem it in the game. Each code works once per game account.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Code</th><th>What you get</th></tr></thead>
+          <tbody id="public-codes">
+            <tr data-ends="2027-02-04">
+              <td><b class="pub-code">DELTAREIGN26</b><button type="button" class="btn small ghost" data-copy="DELTAREIGN26">Copy</button></td>
+              <td class="pub-reward">4 Mega Evolution: Delta Reign booster packs<span class="muted">Ends 4 Feb 2027</span></td>
+            </tr>
+            <tr data-ends="2027-02-04">
+              <td><b class="pub-code">AMONGTHESTARS</b><button type="button" class="btn small ghost" data-copy="AMONGTHESTARS">Copy</button></td>
+              <td class="pub-reward">Rayquaza Among the Stars card sleeves, 1,000 Trainer Points and 1,000 Trade Credits<span class="muted">Ends 4 Feb 2027</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Codes past their end date are removed from this list. If it is empty, there are no public codes right now.
+         Not sure where to type a code? See <a class="link" href="/how-to-redeem-pokemon-tcg-live-codes">how to redeem</a>.</p>
+
+      <div class="callout">
+        <p><b>Want more free codes?</b> Members can claim a one-time code from the community vault every 24 hours. No email needed.</p>
+        <a class="btn" href="register.html">Create free account</a>
+      </div>
+
+      <h2>Expired codes</h2>
+      <p>These no longer work, so you can skip them: <b>30THCONTINUES</b> (ended 15 Nov 2026) and
+         <b>FAIRYORDER26</b> (ended 22 May 2026).</p>
+
+      <h2>Want more? One-time codes from the community</h2>
       <p>PokeStrikers is a community vault. Trainers upload promo codes they do not need, and other trainers
-         claim them for free. This page shows what is in the vault right now. Every claim is a one-time code
-         handed to one person, so the codes themselves are only shown to logged-in members.</p>
+         claim them for free. Every claim is a one-time code handed to one person, so these codes are only shown
+         to logged-in members. The counts below are live.</p>
 
       <div class="stat-grid" style="margin:16px 0;">
         <div class="stat"><div class="num" id="sr-total">…</div><div class="label">Codes available</div></div>
@@ -88,6 +123,14 @@
     PS.mountHeader("free");
     PS.mountShare(document.getElementById("share-row"), "free_codes_page",
       "Free Pokémon TCG Live promo codes, shared by the community on PokeStrikers:");
+
+    document.getElementById("public-codes").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-copy]");
+      if (!btn) return;
+      try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied!"; }
+      catch { btn.textContent = "Select the code to copy"; }
+      setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+    });
 
     // The server normally fills the table before it reaches you. If it did not
     // (for example the page was served from cache), load the same counts here.

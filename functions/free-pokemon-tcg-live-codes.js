@@ -2,12 +2,16 @@ import { loadVault, fillVault } from "./_vault.js";
 
 // Serves the static page with live set counts already in the HTML.
 // If the database is unavailable the plain page is returned unchanged.
+// Public codes past their data-ends date are always removed.
 export async function onRequestGet({ env, next }) {
-  const res = await next();
-  if (!res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const page = await next();
+  if (!page.ok || !(page.headers.get("content-type") || "").includes("text/html")) return page;
+  const today = new Date().toISOString().slice(0, 10);
+  const res = new HTMLRewriter().on("tr[data-ends]", {
+    element(el) { if (el.getAttribute("data-ends") < today) el.remove(); },
+  }).transform(page);
   try {
     const data = await loadVault(env);
-    const today = new Date().toISOString().slice(0, 10);
     return fillVault(res, data, {
       body: "#vault-body",
       rows: "name-count",
