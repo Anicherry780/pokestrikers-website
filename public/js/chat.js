@@ -1,4 +1,4 @@
-// Public chat: a feed of cards, newest first. Anyone can read, logged-in users
+// Public chat: cards in a scrolling box, newest at the bottom. Anyone can read, logged-in users
 // can post, like and reply. Polls for new messages rather than holding a socket open.
 PS.mountHeader("chat");
 
@@ -8,14 +8,14 @@ const FULL_EVERY = 6;      // every 6th poll re-reads the newest page: likes and
 const $ = (id) => document.getElementById(id);
 const alertEl = $("alert"), feed = $("feed"), form = $("form"), input = $("body"), sendBtn = $("send");
 const counter = $("counter"), statusEl = $("chat-status"), composer = $("composer"), starters = $("starters");
-const search = $("search"), olderBtn = $("older"), pill = $("new-pill"), addBtn = $("add-btn");
+const search = $("search"), olderBtn = $("older"), pill = $("new-pill"), log = $("chat-log");
 
 const me = PS.getUser();
 const loggedIn = PS.isLoggedIn();
 const headers = loggedIn ? { Authorization: `Bearer ${localStorage.getItem(PS.TOKEN_KEY)}` } : {};
 
-let all = [];              // messages in the feed, newest first
-let waiting = [];          // new ones held back while the reader is further down
+let all = [];              // messages in the box, newest first (drawn the other way round)
+let waiting = [];          // new ones held back while the reader is further up
 let found = null;          // search results, or null when not searching
 let more = false;          // are there older messages on the server?
 let polls = 0;
@@ -37,8 +37,8 @@ const ago = (iso) => {
   if (isNaN(d.getTime())) return "";
   const say = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
   if (s < 10) return "Just now";
-  if (s < 60) return say(s, "second");
-  if (s < 3600) return say(Math.floor(s / 60), "minute");
+  if (s < 60) return `${s} sec ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return say(Math.floor(s / 3600), "hour");
   if (s < 7 * 86400) return say(Math.floor(s / 86400), "day");
   return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
@@ -57,14 +57,10 @@ function card(m) {
     <article class="post${m.is_admin ? " by-admin" : ""}" data-id="${m.id}">
       <header class="post-head">
         <span class="post-ava" style="--h:${hue(m.username)}" aria-hidden="true">${PS.esc((m.username[0] || "?").toUpperCase())}</span>
-        <div class="post-who">
-          <b>${name}${mine ? ' <span class="muted">(you)</span>' : ""}</b>
-          <span class="post-tags">
-            <span class="post-tag${m.is_admin ? " gold" : ""}">${m.is_admin ? "⭐ Admin" : "Trainer"}</span>
-            ${m.codes_shared ? `<span class="post-tag">🎁 ${m.codes_shared} code${m.codes_shared === 1 ? "" : "s"} shared</span>` : ""}
-          </span>
-        </div>
-        ${me && me.is_admin ? `<button type="button" class="post-del" data-do="delete" aria-label="Delete message from ${name}" title="Delete message">✕</button>` : ""}
+        <b class="post-who">${name}${mine ? ' <span class="muted">(you)</span>' : ""}</b>
+        ${m.is_admin ? '<span class="post-tag gold">Admin</span>' : ""}
+        ${m.codes_shared ? `<span class="post-tag" title="Codes shared with the vault">🎁 ${m.codes_shared} shared</span>` : ""}
+        ${me && me.is_admin ? `<button type="button" class="post-act post-del" data-do="delete" aria-label="Delete message from ${name}" title="Delete message">✕</button>` : ""}
       </header>
       <p class="post-body">${PS.esc(m.body)}</p>
       <footer class="post-foot">
@@ -77,9 +73,18 @@ function card(m) {
 
 function draw() {
   const list = found || all;
-  feed.innerHTML = list.length ? list.map(card).join("")
+  feed.innerHTML = list.length ? [...list].reverse().map(card).join("")
     : `<p class="feed-empty">${found ? "Nothing found. Try another word." : "💬 No messages yet. Say hello!"}</p>`;
   olderBtn.classList.toggle("hidden", !!found || !more);
+}
+
+// Newest messages are at the bottom, next to the box you write in.
+const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+const newestId = () => (waiting[0] || all[0] || { id: 0 }).id;
+
+function toEnd(smooth) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  log.scrollTo({ top: log.scrollHeight, behavior: smooth && !calm ? "smooth" : "auto" });
 }
 
 function showWaiting() {
@@ -90,16 +95,13 @@ function showWaiting() {
   if (!found) draw();
 }
 
-const nearTop = () => window.scrollY < 200;
-const newestId = () => (waiting[0] || all[0] || { id: 0 }).id;
-
 function addNew(list) {
   const fresh = list.filter((m) => m.id > newestId());   // two polls can overlap
   if (!fresh.length) return;
   waiting = [...fresh, ...waiting];
-  if (nearTop() && !found) return showWaiting();
-  // Don't move the page under someone who is reading: offer a button instead.
-  pill.textContent = `↑ ${waiting.length} new message${waiting.length === 1 ? "" : "s"}`;
+  if (atEnd() && !found) { showWaiting(); return toEnd(true); }
+  // Don't move the box under someone who is reading: offer a button instead.
+  pill.textContent = `↓ ${waiting.length} new message${waiting.length === 1 ? "" : "s"}`;
   pill.classList.remove("hidden");
 }
 
@@ -113,7 +115,11 @@ function refresh({ list, full }) {
   all = keep(all);
   waiting = keep(waiting);
   if (!waiting.length) pill.classList.add("hidden");
-  if (!found && JSON.stringify(all) !== before && !feed.contains(document.activeElement)) draw();
+  if (!found && JSON.stringify(all) !== before && !feed.contains(document.activeElement)) {
+    const end = atEnd(), top = log.scrollTop;
+    draw();
+    if (end) toEnd(); else log.scrollTop = top;
+  }
 }
 
 async function poll() {
@@ -121,7 +127,7 @@ async function poll() {
     if (!polls) {
       const first = await load();
       all = first.list; more = first.full;
-      if (!found) draw();
+      if (!found) { draw(); toEnd(); }
     } else if (polls % FULL_EVERY === 0) {
       refresh(await load());
     } else {
@@ -135,13 +141,6 @@ async function poll() {
     statusEl.classList.remove("on");
   }
   feed.querySelectorAll("time").forEach((t) => { t.textContent = ago(t.dateTime); });
-}
-
-function goTop(focus) {
-  showWaiting();
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-  if (focus && loggedIn) input.focus({ preventScroll: true });
 }
 
 /* ================= card buttons ================= */
@@ -158,7 +157,6 @@ async function like(id, btn) {
     btn.querySelector("span").textContent = d.likes || "";
   } catch (e) {
     PS.alert(alertEl, "error", e.message);
-    goTop();
   } finally { btn.disabled = false; }
 }
 
@@ -170,17 +168,17 @@ async function remove(id, btn) {
     const keep = (m) => m.id !== id;
     all = all.filter(keep);
     if (found) found = found.filter(keep);
+    const top = log.scrollTop;
     draw();
+    log.scrollTop = top;
   } catch (e) {
     PS.alert(alertEl, "error", e.message);
     btn.disabled = false;
-    goTop();
   }
 }
 
 function reply(name) {
   if (!loggedIn) { location.href = "login.html"; return; }
-  goTop();
   const tag = `@${name} `;
   if (!input.value.startsWith(tag)) input.value = (tag + input.value).slice(0, 300);
   typed();
@@ -204,8 +202,10 @@ olderBtn.addEventListener("click", async () => {
     const page = await load(`?before=${all[all.length - 1].id}`);
     all = [...all, ...page.list];
     more = page.full;
+    const fromEnd = log.scrollHeight - log.scrollTop;
     draw();
-  } catch (e) { PS.alert(alertEl, "error", e.message); goTop(); }
+    log.scrollTop = log.scrollHeight - fromEnd;   // keep the same message in view
+  } catch (e) { PS.alert(alertEl, "error", e.message); }
   finally { olderBtn.disabled = false; }
 });
 
@@ -215,25 +215,27 @@ search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
     const q = search.value.trim();
-    if (!q) { found = null; showWaiting(); draw(); return; }
+    if (!q) { found = null; showWaiting(); draw(); toEnd(); return; }
     try {
       const { list } = await load(`?q=${encodeURIComponent(q)}`);
       if (q !== search.value.trim()) return;   // a newer search is on its way
       found = list;
       draw();
+      toEnd();
     } catch (e) { PS.alert(alertEl, "error", e.message); }
   }, 300);
 });
 
 /* ================= writing ================= */
 pill.addEventListener("click", () => {
-  if (found) { search.value = ""; found = null; draw(); }
-  goTop();
+  if (found) { search.value = ""; found = null; }
+  showWaiting();
+  draw();
+  toEnd(true);
 });
-addBtn.addEventListener("click", () => goTop(true));
-new IntersectionObserver(([e]) => addBtn.classList.toggle("hidden", e.isIntersecting))
-  .observe(loggedIn ? composer : $("login-cta"));
-window.addEventListener("scroll", () => { if (nearTop() && !found) showWaiting(); }, { passive: true });
+log.addEventListener("scroll", () => {
+  if (atEnd() && !found && waiting.length) { showWaiting(); toEnd(true); }
+}, { passive: true });
 
 // Message ideas show only while the box is empty.
 function typed() {
@@ -260,6 +262,7 @@ form.addEventListener("submit", async (e) => {
     if (found) { search.value = ""; found = null; draw(); }
     await poll();
     showWaiting();
+    toEnd(true);
   } catch (err) {
     PS.alert(alertEl, "error", err.message);
   } finally {

@@ -8,63 +8,65 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
   <meta name="description" content="Talk pulls, sets and trades with the PokeStrikers community." />
-  <link rel="stylesheet" href="css/style.css?v=43" />
+  <link rel="stylesheet" href="css/style.css?v=44" />
 </head>
 <body>
-  <div class="wrap feed-wrap">
-    <div class="feed-head" id="feed-top">
-      <div>
-        <h1 class="title-glow">Community chat</h1>
-        <p class="muted">Talk pulls, sets and trades.</p>
-      </div>
-      <span class="chat-live" id="chat-status" role="status">connecting…</span>
-    </div>
-
+  <div class="wrap chat-wrap">
     <div id="alert" class="alert"></div>
 
-    <div id="composer" class="feed-compose">
-      <form id="form" class="chat-composer">
-        <div class="emoji-wrap">
-          <button type="button" class="emoji-btn" id="emoji-btn" aria-label="Insert emoji" aria-expanded="false">😀</button>
-          <div class="emoji-panel hidden" id="emoji-panel"></div>
+    <div class="card chat-card">
+      <div class="feed-head">
+        <div>
+          <h1 class="title-glow">Community chat</h1>
+          <span class="chat-live" id="chat-status" role="status">connecting…</span>
         </div>
-        <input id="body" placeholder="Say something…" aria-label="Your message" autocomplete="off" maxlength="300" />
-        <button class="btn" id="send" type="submit">Post</button>
-      </form>
-      <div class="feed-compose-foot">
-        <div class="chat-starters" id="starters" aria-label="Message ideas">
-          <button type="button">👋 Hi everyone!</button>
-          <button type="button">🔥 My best pull today was </button>
-          <button type="button">🔄 I'm looking to trade </button>
+        <input type="search" id="search" class="feed-search" placeholder="Search" aria-label="Search messages or trainers" autocomplete="off" maxlength="60" />
+      </div>
+
+      <div class="chat-area">
+        <div id="chat-log" class="chat-log" tabindex="0" role="region" aria-label="Chat messages">
+          <p class="center chat-older"><button type="button" class="btn ghost small hidden" id="older">Show older messages</button></p>
+          <div id="feed" class="feed"><p class="muted center">Loading messages…</p></div>
         </div>
-        <span class="chat-count muted"><span id="counter">0</span>/300</span>
+        <button type="button" class="feed-new hidden" id="new-pill"></button>
+      </div>
+
+      <div id="composer">
+        <div class="feed-compose-foot">
+          <div class="chat-starters" id="starters" aria-label="Message ideas">
+            <button type="button">👋 Hi everyone!</button>
+            <button type="button">🔥 My best pull today was </button>
+            <button type="button">🔄 I'm looking to trade </button>
+          </div>
+          <span class="chat-count muted"><span id="counter">0</span>/300</span>
+        </div>
+        <form id="form" class="chat-composer">
+          <div class="emoji-wrap">
+            <button type="button" class="emoji-btn" id="emoji-btn" aria-label="Insert emoji" aria-expanded="false">😀</button>
+            <div class="emoji-panel hidden" id="emoji-panel"></div>
+          </div>
+          <input id="body" placeholder="Say something…" aria-label="Your message" autocomplete="off" maxlength="300" />
+          <button class="btn" id="send" type="submit">Post</button>
+        </form>
+      </div>
+
+      <div class="chat-join hidden" id="login-cta">
+        <span>Join in! It's free and needs no email.</span>
+        <span class="chat-join-btns">
+          <a class="btn small" href="register.html">Create free account</a>
+          <a class="btn ghost small" href="login.html">Log in</a>
+        </span>
       </div>
     </div>
 
-    <div class="chat-join hidden" id="login-cta">
-      <span>Join in! It's free and needs no email.</span>
-      <span class="chat-join-btns">
-        <a class="btn small" href="register.html">Create free account</a>
-        <a class="btn ghost small" href="login.html">Log in</a>
-      </span>
-    </div>
-
-    <p class="chat-rule">🎁 Got a promo code? <a class="link" href="dashboard.html#upload">Upload it to the vault</a>, not here, so everyone gets a fair shot.</p>
-
-    <input type="search" id="search" class="feed-search" placeholder="Search messages or trainers" aria-label="Search messages or trainers" autocomplete="off" maxlength="60" />
-
-    <div id="feed" class="feed" role="feed" aria-label="Chat messages"><p class="muted center">Loading messages…</p></div>
-    <p class="center"><button type="button" class="btn ghost hidden" id="older">Show older messages</button></p>
+    <p class="chat-rule center">🎁 Got a code? <a class="link" href="dashboard.html#upload">Upload it to the vault</a>, not here.</p>
 
     <p class="foot"><a class="link" href="index.html">← Back to PokeStrikers</a></p>
   </div>
 
-  <button type="button" class="feed-new hidden" id="new-pill"></button>
-  <button type="button" class="feed-add hidden" id="add-btn" aria-label="Write a message">+</button>
+  <script src="js/site-config.js?v=44"></script>
 
-  <script src="js/site-config.js?v=43"></script>
-
-  <script src="js/common.js?v=43"></script>
-  <script src="js/chat.js?v=43"></script>
+  <script src="js/common.js?v=44"></script>
+  <script src="js/chat.js?v=44"></script>
 </body>
 </html>
