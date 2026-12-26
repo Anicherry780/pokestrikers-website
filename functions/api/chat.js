@@ -5,13 +5,21 @@ const PAGE_SIZE = 50;
 const MAX_LENGTH = 300;
 const COOLDOWN_MS = 3000;   // per-user gap between messages
 
-// Unanchored twin of CODE_REGEX. Separators are normalised first so
-// "ABC 1234 XYZ 999" and "ABC.1234.XYZ.999" are caught alongside the dashed form.
+// Unanchored twin of CODE_REGEX: the dashed form is always a code.
 const CODE_ANYWHERE = /[A-Z0-9]{3}-[A-Z0-9]{4}-[A-Z0-9]{3}-[A-Z0-9]{3}/;
+// The same groups split by spaces, dots and so on. Ordinary words fit this shape
+// too ("use. What set are"), so the groups must also look like a code.
+const CODE_SPACED = /(?<![A-Z0-9])(?=([A-Z0-9]{3})[\s._|-]+([A-Z0-9]{4})[\s._|-]+([A-Z0-9]{3})[\s._|-]+([A-Z0-9]{3})(?![A-Z0-9]))/g;
 
 export function looksLikeCode(text) {
-  const normalised = String(text).toUpperCase().replace(/[\s._|]+/g, "-");
-  return CODE_ANYWHERE.test(normalised);
+  const upper = String(text).toUpperCase();
+  if (CODE_ANYWHERE.test(upper.replace(/\s*-\s*/g, "-"))) return true;
+  for (const [, ...groups] of upper.matchAll(CODE_SPACED)) {
+    const withDigit = groups.filter((g) => /\d/.test(g));
+    // "the 2026 set was" has one plain number; a code mixes letters and digits.
+    if (withDigit.length > 1 || withDigit.some((g) => /[A-Z]/.test(g))) return true;
+  }
+  return false;
 }
 
 // codes_shared follows the leaderboard's privacy switch: hidden trainers show nothing.
