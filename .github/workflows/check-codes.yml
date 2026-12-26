@@ -1,0 +1,50 @@
+# Looks for new public codes on the official Pokémon TCG Live account every
+# Monday and Thursday (every day while Pokémon has said a code is coming), and saves what it finds in public/data/found-codes.json.
+# The website never shows a code from that file until the admin approves it.
+name: Check for public codes
+
+on:
+  schedule:
+    - cron: "17 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: check-codes
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: checker
+      - run: npm run check
+        working-directory: checker
+        env:
+          EVENT: ${{ github.event_name }}
+          ALERT_FILE: ${{ runner.temp }}/alert.txt
+      - name: Save the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/found-codes.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Public codes: automatic check"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
+      # An issue that mentions the owner makes GitHub e-mail them the same day.
+      - name: Alert the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_FILE: ${{ runner.temp }}/alert.txt
+        run: |
+          [ -f "$ALERT_FILE" ] || exit 0
+          { echo "@${GITHUB_REPOSITORY_OWNER}"; echo; cat "$ALERT_FILE"; echo; echo "Test it, then approve it: https://pokestrikers.com/admin#public"; } > body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$(head -n 1 "$ALERT_FILE")" --body-file body.md
