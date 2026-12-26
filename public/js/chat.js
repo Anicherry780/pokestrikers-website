@@ -1,169 +1,250 @@
-// Public chat: anyone can read, logged-in users can post. Polls for new
-// messages rather than holding a socket open.
+// Public chat: a feed of cards, newest first. Anyone can read, logged-in users
+// can post, like and reply. Polls for new messages rather than holding a socket open.
 PS.mountHeader("chat");
 
 const POLL_MS = 5000;
+const FULL_EVERY = 6;      // every 6th poll re-reads the newest page: likes and deletions
 
-const alertEl   = document.getElementById("alert");
-const log       = document.getElementById("chat-log");
-const form      = document.getElementById("form");
-const input     = document.getElementById("body");
-const sendBtn   = document.getElementById("send");
-const counter   = document.getElementById("counter");
-const statusEl  = document.getElementById("chat-status");
-const composer  = document.getElementById("composer");
-const loginCta  = document.getElementById("login-cta");
+const $ = (id) => document.getElementById(id);
+const alertEl = $("alert"), feed = $("feed"), form = $("form"), input = $("body"), sendBtn = $("send");
+const counter = $("counter"), statusEl = $("chat-status"), composer = $("composer"), starters = $("starters");
+const search = $("search"), olderBtn = $("older"), pill = $("new-pill"), addBtn = $("add-btn");
 
 const me = PS.getUser();
-let lastId = 0;
-let firstLoad = true;
+const loggedIn = PS.isLoggedIn();
+const headers = loggedIn ? { Authorization: `Bearer ${localStorage.getItem(PS.TOKEN_KEY)}` } : {};
 
-if (!PS.isLoggedIn()) {
+let all = [];              // messages in the feed, newest first
+let waiting = [];          // new ones held back while the reader is further down
+let found = null;          // search results, or null when not searching
+let more = false;          // are there older messages on the server?
+let polls = 0;
+
+if (!loggedIn) {
   composer.classList.add("hidden");
-  loginCta.classList.remove("hidden");
+  $("login-cta").classList.remove("hidden");
 }
 
-const list = document.getElementById("chat-list");
-const manageBtn = document.getElementById("chat-manage");
-let all = [];           // messages kept on the page, oldest first
-let managing = false;   // admin only: scroll through the messages and delete
+async function load(params = "") {
+  const res = await fetch(`/api/chat${params}`, { cache: "no-store", headers });
+  const d = await res.json();
+  if (!res.ok) throw new Error(d.error || "Couldn't load the chat.");
+  return { list: (d.messages || []).reverse(), full: (d.messages || []).length >= d.page_size };
+}
 
-const KEEP = 200;
-const GROUP_MS = 5 * 60 * 1000;   // same person within 5 minutes = one block
-
-// A time for today's messages, a short date for older ones.
-const when = (iso) => {
-  const d = new Date(iso);
+const ago = (iso) => {
+  const d = new Date(iso), s = Math.floor((Date.now() - d) / 1000);
   if (isNaN(d.getTime())) return "";
-  return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+  const say = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (s < 10) return "Just now";
+  if (s < 60) return say(s, "second");
+  if (s < 3600) return say(Math.floor(s / 60), "minute");
+  if (s < 86400) return say(Math.floor(s / 3600), "hour");
+  if (s < 7 * 86400) return say(Math.floor(s / 86400), "day");
+  return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 };
 
 // Each person always gets the same avatar colour.
 const hue = (name) => [...String(name).toLowerCase()].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
 
-// The box does not scroll: messages sit at the bottom, move up as new ones come
-// in and fade out at the top. The ones that are gone can't be tabbed to either.
-function hideGone() {
-  const top = log.getBoundingClientRect().top;
-  list.querySelectorAll(".chat-msg").forEach((el) => {
-    el.style.visibility = !managing && el.getBoundingClientRect().bottom <= top ? "hidden" : "";
-  });
+const LIKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10zM7 10l4-8c1.700 0 3 1.300 3 3v4h5.500a2 2 0 0 1 2 2.300l-1.300 8a2 2 0 0 1-2 1.700H7"/></svg>';
+const REPLY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>';
+
+function card(m) {
+  const name = PS.esc(m.username);
+  const mine = me && m.username === me.username;
+  return `
+    <article class="post${m.is_admin ? " by-admin" : ""}" data-id="${m.id}">
+      <header class="post-head">
+        <span class="post-ava" style="--h:${hue(m.username)}" aria-hidden="true">${PS.esc((m.username[0] || "?").toUpperCase())}</span>
+        <div class="post-who">
+          <b>${name}${mine ? ' <span class="muted">(you)</span>' : ""}</b>
+          <span class="post-tags">
+            <span class="post-tag${m.is_admin ? " gold" : ""}">${m.is_admin ? "⭐ Admin" : "Trainer"}</span>
+            ${m.codes_shared ? `<span class="post-tag">🎁 ${m.codes_shared} code${m.codes_shared === 1 ? "" : "s"} shared</span>` : ""}
+          </span>
+        </div>
+        ${me && me.is_admin ? `<button type="button" class="post-del" data-do="delete" aria-label="Delete message from ${name}" title="Delete message">✕</button>` : ""}
+      </header>
+      <p class="post-body">${PS.esc(m.body)}</p>
+      <footer class="post-foot">
+        <time datetime="${PS.esc(m.created_at)}">${PS.esc(ago(m.created_at))}</time>
+        <button type="button" class="post-act" data-do="like" aria-pressed="${!!m.liked}" aria-label="Like" title="Like">${LIKE}<span>${m.likes || ""}</span></button>
+        <button type="button" class="post-act" data-do="reply" aria-label="Reply to ${name}" title="Reply">${REPLY}</button>
+      </footer>
+    </article>`;
 }
-window.addEventListener("resize", hideGone);
 
 function draw() {
-  if (!all.length) {
-    list.innerHTML = `<div class="chat-empty"><span>💬</span><p>No messages yet. Say hello!</p></div>`;
-    return;
-  }
-  let html = "", prev = null;
-  for (const m of all) {
-    const mine = me && m.username === me.username;
-    const more = prev && prev.username === m.username &&
-      new Date(m.created_at) - new Date(prev.created_at) < GROUP_MS;
-    html += `
-      <div class="chat-msg${mine ? " mine" : ""}${more ? " more" : ""}${m.is_admin ? " by-admin" : ""}">
-        ${more ? `<span class="chat-ava-gap"></span>`
-          : `<span class="chat-ava" style="--h:${hue(m.username)}" aria-hidden="true">${PS.esc((m.username[0] || "?").toUpperCase())}</span>`}
-        <div class="chat-main">
-          ${more ? "" : `<div class="chat-meta">
-            <button type="button" class="chat-user" data-user="${PS.esc(m.username)}" title="Mention @${PS.esc(m.username)}">${mine ? "You" : PS.esc(m.username)}</button>
-            ${m.is_admin ? '<span class="chat-badge">admin</span>' : ""}
-            <span class="chat-time">${PS.esc(when(m.created_at))}</span>
-          </div>`}
-          <div class="chat-line">
-            <div class="chat-body" title="${PS.esc(when(m.created_at))}">${PS.esc(m.body)}</div>
-            ${managing ? `<button type="button" class="chat-del" data-id="${m.id}" title="Delete message" aria-label="Delete message">✕</button>` : ""}
-          </div>
-        </div>
-      </div>`;
-    prev = m;
-  }
-  list.innerHTML = html;
+  const list = found || all;
+  feed.innerHTML = list.length ? list.map(card).join("")
+    : `<p class="feed-empty">${found ? "Nothing found. Try another word." : "💬 No messages yet. Say hello!"}</p>`;
+  olderBtn.classList.toggle("hidden", !!found || !more);
 }
 
-function render(messages) {
-  const fresh = messages.filter((m) => m.id > lastId);   // two polls can overlap
+function showWaiting() {
+  if (!waiting.length) return;
+  all = [...waiting, ...all];
+  waiting = [];
+  pill.classList.add("hidden");
+  if (!found) draw();
+}
+
+const nearTop = () => window.scrollY < 200;
+const newestId = () => (waiting[0] || all[0] || { id: 0 }).id;
+
+function addNew(list) {
+  const fresh = list.filter((m) => m.id > newestId());   // two polls can overlap
   if (!fresh.length) return;
-  all.push(...fresh);
-  all = all.slice(-KEEP);
-  lastId = fresh[fresh.length - 1].id;
-
-  if (managing) {                      // don't move the list while the admin reads it
-    const top = log.scrollTop;
-    draw();
-    log.scrollTop = top;
-    return;
-  }
-
-  const before = list.offsetHeight;
-  draw();
-  const grew = Math.min(list.offsetHeight - before, log.clientHeight);
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (firstLoad || calm || grew <= 0 || !list.animate) return hideGone();
-  list.animate([{ transform: `translateY(${grew}px)` }, { transform: "none" }], { duration: 350, easing: "ease-out" })
-    .finished.then(hideGone, () => {});
+  waiting = [...fresh, ...waiting];
+  if (nearTop() && !found) return showWaiting();
+  // Don't move the page under someone who is reading: offer a button instead.
+  pill.textContent = `↑ ${waiting.length} new message${waiting.length === 1 ? "" : "s"}`;
+  pill.classList.remove("hidden");
 }
 
-// Messages leave the screen on their own, so the admin needs a way to reach
-// older ones and delete them.
-if (me && me.is_admin) {
-  manageBtn.classList.remove("hidden");
-  manageBtn.addEventListener("click", () => {
-    managing = !managing;
-    log.classList.toggle("managing", managing);
-    manageBtn.setAttribute("aria-pressed", String(managing));
-    manageBtn.textContent = managing ? "Done" : "Manage";
-    draw();
-    log.scrollTop = managing ? log.scrollHeight : 0;
-    hideGone();
-  });
-}
-
-log.addEventListener("click", (e) => {
-  const del = e.target.closest(".chat-del");
-  if (del) return remove(del.dataset.id, del);
-  const user = e.target.closest(".chat-user");
-  if (user && PS.isLoggedIn() && !(me && user.dataset.user === me.username)) insertText(`@${user.dataset.user} `);
-});
-
-async function remove(id, btn) {
-  if (!confirm("Delete this message?")) return;
-  btn.disabled = true;
-  try {
-    await PS.api(`/api/chat/${id}`, { method: "DELETE" });
-    all = all.filter((m) => String(m.id) !== String(id));
-    const top = log.scrollTop;
-    draw();
-    log.scrollTop = top;
-  } catch (e) {
-    PS.alert(alertEl, "error", e.message);
-    btn.disabled = false;
-  }
+// Take likes and deletions from a fresh copy of the newest page.
+function refresh({ list, full }) {
+  const by = new Map(list.map((m) => [m.id, m]));
+  const from = full ? list[list.length - 1].id : 0;
+  const before = JSON.stringify(all);
+  const keep = (arr) => arr.filter((m) => m.id < from || by.has(m.id)).map((m) => by.get(m.id) || m);
+  addNew(list);
+  all = keep(all);
+  waiting = keep(waiting);
+  if (!waiting.length) pill.classList.add("hidden");
+  if (!found && JSON.stringify(all) !== before && !feed.contains(document.activeElement)) draw();
 }
 
 async function poll() {
   try {
-    const res = await fetch(`/api/chat${lastId ? "?since=" + lastId : ""}`, { cache: "no-store" });
-    const d = await res.json();
-    if (!res.ok) throw new Error(d.error || "Couldn't load the chat.");
-
-    if (firstLoad && !(d.messages || []).length) {
-      draw();
-      firstLoad = false;
-    } else if ((d.messages || []).length) {
-      render(d.messages);
-      firstLoad = false;
+    if (!polls) {
+      const first = await load();
+      all = first.list; more = first.full;
+      if (!found) draw();
+    } else if (polls % FULL_EVERY === 0) {
+      refresh(await load());
+    } else {
+      addNew((await load(`?since=${newestId()}`)).list);
     }
+    polls++;
     statusEl.textContent = "live";
     statusEl.classList.add("on");
   } catch (e) {
     statusEl.textContent = "reconnecting…";
     statusEl.classList.remove("on");
   }
+  feed.querySelectorAll("time").forEach((t) => { t.textContent = ago(t.dateTime); });
 }
+
+function goTop(focus) {
+  showWaiting();
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  if (focus && loggedIn) input.focus({ preventScroll: true });
+}
+
+/* ================= card buttons ================= */
+const everywhere = (id, change) => [all, waiting, found || []].forEach((arr) => arr.filter((m) => m.id === id).forEach(change));
+
+async function like(id, btn) {
+  if (!loggedIn) { location.href = "login.html"; return; }
+  const on = btn.getAttribute("aria-pressed") !== "true";
+  btn.disabled = true;
+  try {
+    const d = await PS.api(`/api/chat/${id}`, { method: "POST", body: { like: on } });
+    everywhere(id, (m) => { m.liked = d.liked ? 1 : 0; m.likes = d.likes; });
+    btn.setAttribute("aria-pressed", String(d.liked));
+    btn.querySelector("span").textContent = d.likes || "";
+  } catch (e) {
+    PS.alert(alertEl, "error", e.message);
+    goTop();
+  } finally { btn.disabled = false; }
+}
+
+async function remove(id, btn) {
+  if (!confirm("Delete this message?")) return;
+  btn.disabled = true;
+  try {
+    await PS.api(`/api/chat/${id}`, { method: "DELETE" });
+    const keep = (m) => m.id !== id;
+    all = all.filter(keep);
+    if (found) found = found.filter(keep);
+    draw();
+  } catch (e) {
+    PS.alert(alertEl, "error", e.message);
+    btn.disabled = false;
+    goTop();
+  }
+}
+
+function reply(name) {
+  if (!loggedIn) { location.href = "login.html"; return; }
+  goTop();
+  const tag = `@${name} `;
+  if (!input.value.startsWith(tag)) input.value = (tag + input.value).slice(0, 300);
+  typed();
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+feed.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-do]");
+  if (!btn) return;
+  const id = Number(btn.closest(".post").dataset.id);
+  const m = [...(found || []), ...all].find((x) => x.id === id);
+  if (btn.dataset.do === "like") like(id, btn);
+  else if (btn.dataset.do === "delete") remove(id, btn);
+  else if (m) reply(m.username);
+});
+
+olderBtn.addEventListener("click", async () => {
+  olderBtn.disabled = true;
+  try {
+    const page = await load(`?before=${all[all.length - 1].id}`);
+    all = [...all, ...page.list];
+    more = page.full;
+    draw();
+  } catch (e) { PS.alert(alertEl, "error", e.message); goTop(); }
+  finally { olderBtn.disabled = false; }
+});
+
+/* ================= search ================= */
+let searchTimer;
+search.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = search.value.trim();
+    if (!q) { found = null; showWaiting(); draw(); return; }
+    try {
+      const { list } = await load(`?q=${encodeURIComponent(q)}`);
+      if (q !== search.value.trim()) return;   // a newer search is on its way
+      found = list;
+      draw();
+    } catch (e) { PS.alert(alertEl, "error", e.message); }
+  }, 300);
+});
+
+/* ================= writing ================= */
+pill.addEventListener("click", () => {
+  if (found) { search.value = ""; found = null; draw(); }
+  goTop();
+});
+addBtn.addEventListener("click", () => goTop(true));
+new IntersectionObserver(([e]) => addBtn.classList.toggle("hidden", e.isIntersecting))
+  .observe(loggedIn ? composer : $("login-cta"));
+window.addEventListener("scroll", () => { if (nearTop() && !found) showWaiting(); }, { passive: true });
+
+// Message ideas show only while the box is empty.
+function typed() {
+  counter.textContent = input.value.length;
+  starters.classList.toggle("empty", input.value.length > 0);
+}
+input.addEventListener("input", typed);
+starters.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) insertText(b.textContent);
+});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -176,25 +257,15 @@ form.addEventListener("submit", async (e) => {
     await PS.api("/api/chat", { method: "POST", body: { body } });
     input.value = "";
     typed();
+    if (found) { search.value = ""; found = null; draw(); }
     await poll();
+    showWaiting();
   } catch (err) {
     PS.alert(alertEl, "error", err.message);
   } finally {
     sendBtn.disabled = false;
     input.focus();
   }
-});
-
-// Message ideas show only while the box is empty.
-const starters = document.getElementById("starters");
-function typed() {
-  counter.textContent = input.value.length;
-  starters.classList.toggle("hidden", input.value.length > 0);
-}
-input.addEventListener("input", typed);
-starters.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (b) insertText(b.textContent);
 });
 
 /* ================= emoji picker ================= */

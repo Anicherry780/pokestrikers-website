@@ -1,4 +1,5 @@
 import { json, err, getUser, nowIso } from "./_utils.js";
+import { withLikes } from "./_likes.js";
 
 const PAGE_SIZE = 50;
 const MAX_LENGTH = 300;
@@ -13,29 +14,39 @@ export function looksLikeCode(text) {
   return CODE_ANYWHERE.test(normalised);
 }
 
-// GET /api/chat[?since=<id>] — public. Newest PAGE_SIZE messages, oldest first;
-// with ?since only messages after that id, so the client can poll cheaply.
+// codes_shared follows the leaderboard's privacy switch: hidden trainers show nothing.
+const SELECT = `
+  SELECT m.id, m.username, m.body, m.created_at, COALESCE(u.is_admin, 0) AS is_admin,
+         CASE WHEN COALESCE(u.hide_from_leaderboard, 0) = 0 THEN COALESCE(u.donated_count, 0) ELSE 0 END AS codes_shared,
+         (SELECT COUNT(*) FROM message_likes l WHERE l.message_id = m.id) AS likes,
+         EXISTS (SELECT 1 FROM message_likes l WHERE l.message_id = m.id AND l.user_id = ?1) AS liked
+    FROM messages m
+    LEFT JOIN users u ON u.username = m.username COLLATE NOCASE`;
+
+// GET /api/chat — public. Newest PAGE_SIZE messages, oldest first.
+//   ?since=<id>   only messages after that id, so the client can poll cheaply
+//   ?before=<id>  the page of messages older than that id
+//   ?q=<text>     messages whose text or author contains it
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const since = parseInt(url.searchParams.get("since") || "0", 10) || 0;
+  const num = (k) => parseInt(url.searchParams.get(k) || "0", 10) || 0;
+  const since = num("since"), before = num("before");
+  const q = (url.searchParams.get("q") || "").trim().replace(/^@/, "").slice(0, 60).toLowerCase();
 
-  const { results } = since
-    ? await env.DB.prepare(
-        `SELECT m.id, m.username, m.body, m.created_at, COALESCE(u.is_admin, 0) AS is_admin
-           FROM messages m
-           LEFT JOIN users u ON u.username = m.username COLLATE NOCASE
-          WHERE m.id > ? ORDER BY m.id ASC LIMIT ?`
-      ).bind(since, PAGE_SIZE).all()
-    : await env.DB.prepare(
-        `SELECT * FROM (
-           SELECT m.id, m.username, m.body, m.created_at, COALESCE(u.is_admin, 0) AS is_admin
-             FROM messages m
-             LEFT JOIN users u ON u.username = m.username COLLATE NOCASE
-            ORDER BY m.id DESC LIMIT ?
-         ) ORDER BY id ASC`
-      ).bind(PAGE_SIZE).all();
+  const viewer = await getUser(request, env).catch(() => null);
+  const uid = viewer ? viewer.id : 0;
 
-  return json({ messages: results || [] });
+  const { results } = await withLikes(env, () => (since
+    ? env.DB.prepare(`${SELECT} WHERE m.id > ?2 ORDER BY m.id ASC LIMIT ?3`).bind(uid, since, PAGE_SIZE)
+    : env.DB.prepare(
+        `SELECT * FROM (${SELECT}
+          WHERE (?2 = 0 OR m.id < ?2)
+            AND (?3 = '' OR instr(lower(m.body), ?3) > 0 OR instr(lower(m.username), ?3) > 0)
+          ORDER BY m.id DESC LIMIT ?4) ORDER BY id ASC`
+      ).bind(uid, before, q, PAGE_SIZE)
+  ).all());
+
+  return json({ messages: results || [], page_size: PAGE_SIZE });
 }
 
 // POST /api/chat — logged-in only. Body: { body: "..." }

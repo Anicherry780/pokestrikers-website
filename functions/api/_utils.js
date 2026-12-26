@@ -1,6 +1,8 @@
 // Shared helpers for PokeStrikers Pages Functions.
 // Files starting with "_" are NOT routed — they can only be imported.
 
+import { withLikes } from "./_likes.js";
+
 export const DAILY_FREE = 1;            // free codes per claim window
 export const CLAIM_WINDOW_MS = 5 * 60 * 1000;  // 5 min to copy a claimed code
 export const DAY_MS = 24 * 60 * 60 * 1000;     // 24h cooldown after first claim
@@ -325,6 +327,12 @@ export async function isUsed(env, code) {
 export async function purgeUser(env, user) {
   const uid = user.id;
   const uname = user.username;
+
+  // Their likes, and the likes on their messages.
+  await withLikes(env, () => env.DB.prepare(
+    `DELETE FROM message_likes WHERE user_id = ?1
+        OR message_id IN (SELECT id FROM messages WHERE username = ?2 COLLATE NOCASE)`
+  ).bind(uid, uname).run());
 
   await env.DB.batch([
     env.DB.prepare("UPDATE codes SET uploaded_by = NULL WHERE uploaded_by = ?").bind(uid),
