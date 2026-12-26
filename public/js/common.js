@@ -270,7 +270,8 @@ const PS = {
         b.addEventListener("click", async () => {
           try { await this.api("/api/notifications/read", { method: "POST", body: { id: b.dataset.id } }); }
           catch {}
-          location.href = "dashboard.html";
+          const n = list.find((x) => String(x.id) === b.dataset.id);
+          location.href = n && n.pack_name === "Public codes" ? "admin.html#public" : "dashboard.html";
         });
       });
     };
@@ -443,3 +444,12 @@ if (document.readyState === "loading") {
 } else {
   PS.mountLegalFooter();
 }
+
+// Copy buttons on public codes (homepage, free codes page, admin panel).
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest && e.target.closest("[data-copy]");
+  if (!btn) return;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied!"; }
+  catch { btn.textContent = "Select the code to copy"; }
+  setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+});

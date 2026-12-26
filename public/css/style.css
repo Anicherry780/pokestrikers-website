@@ -519,3 +519,10 @@ tr.row-banned td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
   table { font-size: .85rem; }
   th { letter-spacing: .3px; font-size: .68rem; }
 }
+
+/* ===== public codes (homepage + free codes page) ===== */
+.pub-code { display: block; margin-bottom: 8px; }
+.pub-reward { white-space: normal; line-height: 1.5; }
+.pub-reward span { display: block; font-size: .85rem; }
+.pub-item { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 14px; }
+.pub-item img { display: block; width: 100%; max-width: 640px; border-radius: 8px; margin: 10px 0; }

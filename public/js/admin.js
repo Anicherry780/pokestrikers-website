@@ -64,6 +64,87 @@ if (PS.requireAuth()) {
 
     document.getElementById("refresh-codes").addEventListener("click", loadCodes);
 
+    /* ---------- public codes ---------- */
+    // datetime-local works in the admin's own time zone; the server stores UTC.
+    const toLocal = (iso) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    };
+    const publicForm = (c, button) => `
+      <div class="pub-item" data-code="${esc(c.code || "")}">
+        ${c.code ? `<b class="pub-code">${esc(c.code)}</b>
+          <button class="btn ghost small" type="button" data-copy="${esc(c.code)}">Copy</button>
+          <a class="btn ghost small" href="https://redeem.tcg.pokemon.com/" target="_blank" rel="noopener">Test it</a>
+          ${c.post_url ? `<a class="btn ghost small" href="${esc(c.post_url)}" target="_blank" rel="noopener">Official post</a>` : ""}`
+          : `<label>Code</label><input data-f="code" placeholder="DELTAREIGN26" autocomplete="off" style="text-transform:uppercase;" />`}
+        ${c.image_url && c.status !== "live" ? `<img src="${esc(c.image_url)}" alt="Official picture for ${esc(c.code)}" loading="lazy" />
+          <p class="muted">Check the end date in the small print of the picture.</p>` : ""}
+        <label>What you get</label><input data-f="reward" maxlength="160" value="${esc(c.reward || "")}" />
+        <label>End date and time</label><input data-f="ends" type="datetime-local" value="${toLocal(c.ends_at)}" />
+        <div class="spacer"></div>
+        <div class="row">
+          <button class="btn small" type="button" data-act="approve">${button}</button>
+          ${c.code ? `<button class="btn danger small" type="button" data-act="remove">${c.status === "live" ? "Remove from website" : "Ignore"}</button>` : ""}
+        </div>
+      </div>`;
+
+    const pubPanel = document.querySelector('[data-panel="public"]');
+    async function loadPublic() {
+      try {
+        const d = await PS.api("/api/admin/public-codes");
+        const pick = (s) => d.codes.filter((c) => c.status === s);
+        const put = (id, list, button, empty) => {
+          document.getElementById(id).innerHTML =
+            list.map((c) => publicForm(c, button)).join("") || `<p class="muted">${empty}</p>`;
+        };
+        put("public-waiting", pick("waiting"), "Approve", "Nothing new. Your bell will ring when a code is found.");
+        put("public-live", pick("live"), "Save changes", "No public codes on the website.");
+        put("public-nodate", pick("nodate"), "Approve", "None.");
+        document.getElementById("public-news").innerHTML = (d.news || []).map((n) => `
+          <div class="pub-item">
+            <b>${n.day ? `Expected ${esc(new Date(n.day + "T12:00:00").toLocaleDateString())}` : "Day not announced yet"}</b>
+            <p class="muted">${esc(n.note)}${n.posted_at ? ` (announced ${esc(new Date(n.posted_at).toLocaleDateString())})` : ""}</p>
+            ${n.image_url ? `<img src="${esc(n.image_url)}" alt="Official picture about upcoming codes" loading="lazy" />` : ""}
+            ${n.post_url ? `<a class="btn ghost small" href="${esc(n.post_url)}" target="_blank" rel="noopener">Official news</a>` : ""}
+          </div>`).join("") + ((d.news || []).length
+            ? `<p class="muted">A code is expected, so the check runs every day for now.</p>`
+            : `<p class="muted">No news of upcoming codes. The check runs every Monday and Thursday.</p>`);
+        document.getElementById("public-nodate-n").textContent = pick("nodate").length;
+        document.getElementById("public-manual").innerHTML = publicForm({}, "Add to website");
+        document.querySelector('.tab[data-tab="public"]').textContent =
+          "Public codes" + (pick("waiting").length ? ` (${pick("waiting").length})` : "");
+        document.getElementById("public-checked").innerHTML = d.last_checked
+          ? `Last checked: ${esc(new Date(d.last_checked).toLocaleString())}` +
+            (d.stale ? ` <b style="color:var(--bad);">The automatic check has stopped. It should run every Monday and Thursday.</b>` : "")
+          : "The automatic check has not run yet.";
+      } catch (e) { PS.alert(alertEl, "error", e.message); }
+    }
+
+    pubPanel.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const box = btn.closest(".pub-item");
+      const val = (f) => { const i = box.querySelector(`[data-f="${f}"]`); return i ? i.value.trim() : ""; };
+      const code = box.dataset.code || val("code").toUpperCase();
+      const ends = val("ends");
+      if (btn.dataset.act === "remove" && !confirm(`Take ${code} off the list?`)) return;
+      PS.clearAlert(alertEl);
+      btn.disabled = true;
+      try {
+        await PS.api("/api/admin/public-codes", { method: "POST", body: {
+          action: btn.dataset.act, code, reward: val("reward"),
+          ends_at: ends ? new Date(ends).toISOString() : "",
+        } });
+        PS.alert(alertEl, "success", btn.dataset.act === "approve"
+          ? `${code} is on the website until ${new Date(ends).toLocaleString()}.` : `${code} was taken off the list.`);
+        loadPublic();
+      } catch (x) { PS.alert(alertEl, "error", x.message); btn.disabled = false; }
+    });
+    document.getElementById("refresh-public").addEventListener("click", loadPublic);
+    loadPublic();
+    if (location.hash === "#public") document.querySelector('.tab[data-tab="public"]').click();
+
     /* ---------- users table ---------- */
     const usersBody = document.querySelector("#users-table tbody");
 

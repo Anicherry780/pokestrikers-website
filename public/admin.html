@@ -32,6 +32,7 @@
 
       <div class="tabs">
         <button class="tab active" data-tab="codes">Codes</button>
+        <button class="tab" data-tab="public">Public codes</button>
         <button class="tab" data-tab="add">Scan / Add</button>
         <button class="tab" data-tab="users">Users</button>
         <button class="tab" data-tab="video">Bonus video</button>
@@ -53,6 +54,37 @@
             <tbody></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- ===== PUBLIC CODES TAB ===== -->
+      <section class="tab-panel card" data-panel="public">
+        <div class="row between">
+          <h2 class="title-glow" style="margin:0;">Public codes</h2>
+          <button class="btn ghost small" id="refresh-public">↻ Refresh</button>
+        </div>
+        <p class="muted">Official codes that everyone can use. Test a code in the game first, then approve it.
+          It comes off the website by itself at its end time. Times here are in your own time zone.</p>
+        <p class="muted" id="public-checked">Loading…</p>
+
+        <h3 class="title-glow">Waiting for you</h3>
+        <div id="public-waiting"></div>
+
+        <h3 class="title-glow" style="margin-top:22px;">Coming soon</h3>
+        <div id="public-news"></div>
+
+        <h3 class="title-glow" style="margin-top:22px;">On the website now</h3>
+        <div id="public-live"></div>
+
+        <details style="margin-top:22px;">
+          <summary>Found without an end date (<span id="public-nodate-n">0</span>)</summary>
+          <p class="muted">These never ring your bell. Leave them alone unless you find the end date.</p>
+          <div id="public-nodate"></div>
+        </details>
+
+        <details style="margin-top:14px;">
+          <summary>Add a public code by hand</summary>
+          <div id="public-manual"></div>
+        </details>
       </section>
 
       <!-- ===== SCAN / ADD TAB ===== -->

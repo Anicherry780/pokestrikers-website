@@ -22,17 +22,12 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#04070f" />
   <link rel="stylesheet" href="css/style.css?v=39" />
-  <style>
-    .pub-code { display: block; margin-bottom: 8px; }
-    .pub-reward { white-space: normal; line-height: 1.5; }
-    .pub-reward span { display: block; font-size: .85rem; }
-  </style>
 </head>
 <body>
   <div class="wrap article">
     <article class="card legal">
       <h1 class="title-glow">Free Pokémon TCG Live codes</h1>
-      <p class="updated">Last updated: <time datetime="2026-12-26">26 December 2026</time>.</p>
+      <p class="updated">Last updated: <time id="pub-updated" datetime="2026-12-26">26 December 2026</time>.</p>
 
       <h2>Codes everyone can use</h2>
       <p>No PokeStrikers account needed. Copy a code and redeem it in the game. Each code works once per game account.</p>
@@ -40,28 +35,23 @@
         <table>
           <thead><tr><th>Code</th><th>What you get</th></tr></thead>
           <tbody id="public-codes">
-            <tr data-ends="2027-02-04">
+            <tr data-ends="2027-02-04T17:00:00.000Z">
               <td><b class="pub-code">DELTAREIGN26</b><button type="button" class="btn small ghost" data-copy="DELTAREIGN26">Copy</button></td>
               <td class="pub-reward">4 Mega Evolution: Delta Reign booster packs<span class="muted">Ends 4 Feb 2027</span></td>
             </tr>
-            <tr data-ends="2027-02-04">
+            <tr data-ends="2027-02-04T17:00:00.000Z">
               <td><b class="pub-code">AMONGTHESTARS</b><button type="button" class="btn small ghost" data-copy="AMONGTHESTARS">Copy</button></td>
               <td class="pub-reward">Rayquaza Among the Stars card sleeves, 1,000 Trainer Points and 1,000 Trade Credits<span class="muted">Ends 4 Feb 2027</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>Codes past their end date are removed from this list. If it is empty, there are no public codes right now.
-         Not sure where to type a code? See <a class="link" href="/how-to-redeem-pokemon-tcg-live-codes">how to redeem</a>.</p>
+      <p>Codes are removed when they expire. Not sure where to type a code? See <a class="link" href="/how-to-redeem-pokemon-tcg-live-codes">how to redeem</a>.</p>
 
       <div class="callout">
         <p><b>Want more free codes?</b> Members can claim a one-time code from the community vault every 24 hours. No email needed.</p>
         <a class="btn" href="register.html">Create free account</a>
       </div>
-
-      <h2>Expired codes</h2>
-      <p>These no longer work, so you can skip them: <b>30THCONTINUES</b> (ended 15 Nov 2026) and
-         <b>FAIRYORDER26</b> (ended 22 May 2026).</p>
 
       <h2>Want more? One-time codes from the community</h2>
       <p>PokeStrikers is a community vault. Trainers upload promo codes they do not need, and other trainers
@@ -123,14 +113,6 @@
     PS.mountHeader("free");
     PS.mountShare(document.getElementById("share-row"), "free_codes_page",
       "Free Pokémon TCG Live promo codes, shared by the community on PokeStrikers:");
-
-    document.getElementById("public-codes").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-copy]");
-      if (!btn) return;
-      try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied!"; }
-      catch { btn.textContent = "Select the code to copy"; }
-      setTimeout(() => { btn.textContent = "Copy"; }, 1800);
-    });
 
     // The server normally fills the table before it reaches you. If it did not
     // (for example the page was served from cache), load the same counts here.
